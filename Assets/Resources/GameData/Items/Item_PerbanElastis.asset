@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be09fe6f209392b4aa1380e77af0d65e, type: 3}
+  m_Name: Item_PerbanElastis
+  m_EditorClassIdentifier: Assembly-CSharp::ARKlinikNusantara.Data.ItemData
+  id: perban_elastis
+  itemName: Perban Elastis
+  category: 1
+  shortTagline: Penyangga Sendi Terkilir
+  icon: {fileID: 21300000, guid: 9b4502fc72fc7a141a4fda6aa1d3441e, type: 3}
+  prefabModel: {fileID: 719162935910798763, guid: bbac4a56993918941a0c09c39e824eaf, type: 3}
+  basicUsage: Menyangga dan menahan pergelangan kaki atau sendi yang terkilir setelah
+    diistirahatkan dan dikompres dingin agar tidak banyak bergeser.
+  limitationWarning: Tidak boleh dipakai untuk menutup luka terbuka berdarah secara
+    langsung, dan jangan dililit terlalu kencang sampai jari kaki terasa kesemutan
+    atau membiru.
+  realWorldUsage: Setelah kaki yang terkilir diistirahatkan dan dikompres dingin,
+    lilitkan perban elastis secukupnya di pergelangan kaki untuk membantu menopang
+    sendi. Jika dicurigai patah tulang, jangan dibalut sendiri dan segera ke rumah
+    sakit.
+  ageLevelText: Kain perban lentur berwarna cokelat muda khusus untuk menopang pergelangan
+    kaki yang keseleo, bukan untuk menutup luka berdarah.
+  sourceReference: 
+  verificationStatus: 0

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be09fe6f209392b4aa1380e77af0d65e, type: 3}
+  m_Name: Item_PlesterCepat
+  m_EditorClassIdentifier: 
+  id: plester_cepat
+  itemName: Plester Cepat
+  category: 1
+  shortTagline: Penutup Luka Kecil
+  icon: {fileID: 21300000, guid: 342021df8658af24d8400203e0857a91, type: 3}
+  prefabModel: {fileID: 1979631807555249896, guid: 679d3616a1d4a5e4fb8544b4c4377e92, type: 3}
+  basicUsage: Menutup luka gores atau lecet kecil secara praktis setelah luka dicuci
+    dengan air mengalir.
+  limitationWarning: Hanya untuk luka gores kecil dan dangkal. Tidak cocok untuk
+    luka yang lebar, luka bakar, atau luka yang masih basah dan kotor.
+  realWorldUsage: Buka bungkus plester tanpa menyentuh bantalan putih di bagian tengahnya,
+    lalu tempelkan tepat menutupi luka yang sudah bersih dan kering.
+  ageLevelText: Plester praktis dengan bantalan lembut di tengahnya untuk melindungi
+    luka lecet kecil dari gesekan baju dan debu.
+  sourceReference: 
+  verificationStatus: 0

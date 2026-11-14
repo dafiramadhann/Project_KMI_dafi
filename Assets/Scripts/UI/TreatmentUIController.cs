@@ -1,0 +1,1350 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+namespace ARKlinikNusantara.UI
+{
+    using ARKlinikNusantara.Data;
+    using ARKlinikNusantara.Managers;
+    using ARKlinikNusantara.Clinic;
+
+    /// <summary>
+    /// Mengontrol antarmuka layar penanganan pasien (Mode Klinik AR):
+    /// Menampilkan narasi keluhan pasien, drawer inventori alat & bahan,
+    /// indikator tahapan perawatan, dan modal verifikasi/peringatan medis.
+    /// </summary>
+    public class TreatmentUIController : MonoBehaviour
+    {
+        [Header("Referensi Controller Logika Pasien")]
+        [SerializeField] private PatientTreatmentController treatmentController;
+
+        [Header("Panel Utama")]
+        [SerializeField] private GameObject hudRoot;
+        [SerializeField] private Button backToMainMenuButton;
+
+        [Header("Header Info Kasus Pasien")]
+        [SerializeField] private TextMeshProUGUI caseTitleText;
+        [SerializeField] private TextMeshProUGUI caseDescriptionText;
+        [SerializeField] private TextMeshProUGUI progressStepText;
+
+        [Header("Elemen Visual Profil Pasien & Tanda Vital")]
+        [SerializeField] private Image patientAvatarImage;
+        [SerializeField] private TextMeshProUGUI vitalSignsText;
+        [SerializeField] private Image stepProgressFillBar;
+
+        [Header("Sub-Panel Mode Penanganan & Penempatan")]
+        [SerializeField] private GameObject drawerContainer;
+        [SerializeField] private GameObject bedRotationControls;
+        [SerializeField] private GameObject placementBanner;
+
+        [Header("Modal Pengantar Cerita Kasus")]
+        [SerializeField] private GameObject caseIntroModal;
+        [SerializeField] private TextMeshProUGUI introTitleText;
+        [SerializeField] private TextMeshProUGUI introPatientNameText;
+        [SerializeField] private TextMeshProUGUI introStoryText;
+        [SerializeField] private TextMeshProUGUI introMissionText;
+        [SerializeField] private Image introAvatarImage;
+        [SerializeField] private Button introStartButton;
+
+        [Header("Banner Panduan Tarik Alat Medis")]
+        [SerializeField] private GameObject interactiveGuideBanner;
+        [SerializeField] private TextMeshProUGUI interactiveGuideText;
+
+        [Header("Drawer / Daftar Pilihan Bahan & Alat")]
+        [Tooltip("Transform induk kontainer item drawer (GridLayoutGroup)")]
+        [SerializeField] private Transform drawerItemContainer;
+
+        [Tooltip("Prefab tombol item pada drawer")]
+        [SerializeField] private GameObject drawerItemButtonPrefab;
+
+        [Header("Modal Dialog Umpan Balik Medis")]
+        [SerializeField] private GameObject feedbackModalRoot;
+        [SerializeField] private TextMeshProUGUI feedbackTitleText;
+        [SerializeField] private TextMeshProUGUI feedbackMessageText;
+        [SerializeField] private Button feedbackDismissButton;
+
+        private Button tabAllBtn;
+        private Button tabHerbalBtn;
+        private Button tabP3KBtn;
+        private bool isDrawerCollapsed = false;
+
+        private ItemData activeSelectedItem;
+        public ItemData ActiveSelectedItem => activeSelectedItem;
+        private PatientCaseData lastIntroShownCase;
+        private bool introDismissedForCurrentCase = false;
+
+        private void Awake()
+        {
+            if (treatmentController == null)
+            {
+                treatmentController = FindAnyObjectByType<PatientTreatmentController>();
+            }
+
+            if (hudRoot == null)
+            {
+                hudRoot = gameObject;
+            }
+
+            // Auto-wiring referensi panel sub-mode
+            if (drawerContainer == null)
+            {
+                var drawer = transform.Find("DrawerContainer");
+                if (drawer != null) drawerContainer = drawer.gameObject;
+            }
+
+            if (bedRotationControls == null)
+            {
+                var bed = transform.Find("BedRotationControls");
+                if (bed != null) bedRotationControls = bed.gameObject;
+            }
+
+            if (placementBanner == null)
+            {
+                var pb = transform.Find("PlacementInstructionBanner");
+                if (pb != null) placementBanner = pb.gameObject;
+            }
+
+            if (interactiveGuideBanner == null)
+            {
+                var banner = transform.Find("DrawerGuideBanner") ?? transform.parent?.Find("DrawerGuideBanner");
+                if (banner != null) interactiveGuideBanner = banner.gameObject;
+            }
+
+            if (caseIntroModal == null)
+            {
+                var modal = transform.Find("Modal_CaseStoryIntro") ?? transform.parent?.Find("Modal_CaseStoryIntro");
+                if (modal != null) caseIntroModal = modal.gameObject;
+            }
+
+            if (drawerItemContainer == null && drawerContainer != null)
+            {
+                var grid = drawerContainer.transform.Find("DrawerScrollView/DrawerGrid") ??
+                           drawerContainer.transform.Find("DrawerGrid");
+                if (grid != null) drawerItemContainer = grid;
+            }
+
+            if (caseTitleText == null)
+            {
+                caseTitleText = transform.Find("CaseTitleText")?.GetComponent<TextMeshProUGUI>() ??
+                                transform.Find("TopHeaderCard/CaseTitleText")?.GetComponent<TextMeshProUGUI>();
+            }
+
+            if (caseDescriptionText == null)
+            {
+                caseDescriptionText = transform.Find("CaseDescText")?.GetComponent<TextMeshProUGUI>() ??
+                                      transform.Find("TopHeaderCard/CaseDescText")?.GetComponent<TextMeshProUGUI>();
+            }
+
+            if (progressStepText == null)
+            {
+                progressStepText = transform.Find("ProgressStepText")?.GetComponent<TextMeshProUGUI>() ??
+                                   transform.Find("TopHeaderCard/ProgressStepText")?.GetComponent<TextMeshProUGUI>();
+            }
+
+            if (backToMainMenuButton == null)
+            {
+                backToMainMenuButton = transform.Find("Btn_KembaliMenu")?.GetComponent<Button>() ??
+                                       transform.Find("TopHeaderCard/Btn_KembaliMenu")?.GetComponent<Button>();
+            }
+
+            if (backToMainMenuButton != null)
+            {
+                backToMainMenuButton.onClick.RemoveAllListeners();
+                backToMainMenuButton.onClick.AddListener(OnBackClicked);
+            }
+
+            if (feedbackDismissButton != null)
+            {
+                feedbackDismissButton.onClick.RemoveAllListeners();
+                feedbackDismissButton.onClick.AddListener(HideFeedbackModal);
+            }
+
+            var btnToggle = transform.Find("DrawerContainer/DrawerHeader/Btn_ToggleDrawer")?.GetComponent<Button>();
+            if (btnToggle != null)
+            {
+                btnToggle.onClick.RemoveAllListeners();
+                btnToggle.onClick.AddListener(ToggleDrawerCollapsed);
+            }
+
+            SetupBedRotationControls();
+            SetupFilterTabs();
+
+            HideFeedbackModal();
+
+            // Default saat awal masuk adalah mode penempatan (laci tertutup sampai kasur diletakkan)
+            SetPlacementMode(true);
+        }
+
+        private void OnEnable()
+        {
+            SetupFilterTabs();
+            SetupBedRotationControls();
+            StartCoroutine(RefreshLayoutNextFrame());
+        }
+
+        private System.Collections.IEnumerator RefreshLayoutNextFrame()
+        {
+            yield return null;
+            RefreshFilterTabsLayout();
+        }
+
+        public void RefreshFilterTabsLayout()
+        {
+            if (drawerContainer == null) return;
+            var ft = drawerContainer.transform.Find("FilterTabs");
+            if (ft != null && ft.gameObject.activeInHierarchy)
+            {
+                var rt = ft.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+                    Canvas.ForceUpdateCanvases();
+                    foreach (var tmp in ft.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    {
+                        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                        tmp.overflowMode = TextOverflowModes.Ellipsis;
+                        tmp.enableAutoSizing = true;
+                        tmp.fontSizeMin = 11f;
+                        tmp.fontSizeMax = 17f;
+                        tmp.SetAllDirty();
+                        tmp.ForceMeshUpdate();
+                    }
+                }
+            }
+        }
+
+        public enum DrawerCategoryFilter { All, Herbal, P3K }
+        private DrawerCategoryFilter currentFilter = DrawerCategoryFilter.All;
+
+        /// <summary>
+        /// Mengatur visibilitas UI antara fase penempatan kasur AR dan fase tindakan medis.
+        /// Saat penempatan: Laci obat dan kontrol rotasi disembunyikan agar layar AR lega.
+        /// Saat kasur diletakkan: Laci obat dan kontrol rotasi dimunculkan.
+        /// </summary>
+        public void SetPlacementMode(bool inPlacementMode)
+        {
+            if (drawerContainer != null)
+            {
+                drawerContainer.SetActive(!inPlacementMode);
+                if (!inPlacementMode)
+                {
+                    RefreshFilterTabsLayout();
+                    var sc = drawerContainer.transform.Find("DrawerScrollView")?.GetComponent<RectTransform>();
+                    if (sc != null) LayoutRebuilder.ForceRebuildLayoutImmediate(sc);
+                }
+            }
+            if (bedRotationControls != null)
+            {
+                bedRotationControls.SetActive(false); // Sembunyikan panel samping agar tidak menghalangi tampilan AR kasur
+            }
+            if (placementBanner != null) placementBanner.SetActive(inPlacementMode);
+            if (interactiveGuideBanner != null) interactiveGuideBanner.SetActive(!inPlacementMode);
+        }
+
+        /// <summary>
+        /// Mengecilkan atau membesarkan laci obat agar pemain bisa melihat kasur secara penuh kapan pun.
+        /// </summary>
+        public void ToggleDrawerCollapsed()
+        {
+            if (drawerContainer == null) return;
+            isDrawerCollapsed = !isDrawerCollapsed;
+            var rt = drawerContainer.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.sizeDelta = new Vector2(0f, isDrawerCollapsed ? 52f : 430f);
+            }
+            var scroll = drawerContainer.transform.Find("DrawerScrollView");
+            if (scroll != null) scroll.gameObject.SetActive(!isDrawerCollapsed);
+            var tabs = drawerContainer.transform.Find("FilterTabs");
+            if (tabs != null)
+            {
+                tabs.gameObject.SetActive(!isDrawerCollapsed);
+                if (!isDrawerCollapsed)
+                {
+                    RefreshFilterTabsLayout();
+                }
+            }
+            var toggleBtn = drawerContainer.transform.Find("DrawerHeader/Btn_ToggleDrawer");
+            var toggleText = toggleBtn != null ? toggleBtn.GetComponentInChildren<TextMeshProUGUI>() : null;
+            if (toggleText != null) toggleText.text = isDrawerCollapsed ? "BUKA" : "TUTUP";
+        }
+
+        /// <summary>
+        /// Menautkan tombol kontrol rotasi kasur di sisi kanan layar (Pasti Berfungsi).
+        /// </summary>
+        public void SetupBedRotationControls()
+        {
+            var btnRotL = transform.Find("BedRotationControls/Btn_PutarKiri")?.GetComponent<Button>() ??
+                          transform.Find("Btn_PutarKiri")?.GetComponent<Button>();
+            var btnRotR = transform.Find("BedRotationControls/Btn_PutarKanan")?.GetComponent<Button>() ??
+                          transform.Find("Btn_PutarKanan")?.GetComponent<Button>();
+            var btnReset = transform.Find("BedRotationControls/Btn_HadapKamera")?.GetComponent<Button>() ??
+                           transform.Find("Btn_HadapKamera")?.GetComponent<Button>();
+            var btnRelocate = transform.Find("BedRotationControls/Btn_PindahKasur")?.GetComponent<Button>() ??
+                              transform.Find("Btn_PindahKasur")?.GetComponent<Button>();
+
+            if (btnRotL != null)
+            {
+                btnRotL.onClick.RemoveAllListeners();
+                btnRotL.onClick.AddListener(() => RotateBed(-45f));
+            }
+
+            if (btnRotR != null)
+            {
+                btnRotR.onClick.RemoveAllListeners();
+                btnRotR.onClick.AddListener(() => RotateBed(45f));
+            }
+
+            if (btnReset != null)
+            {
+                btnReset.onClick.RemoveAllListeners();
+                btnReset.onClick.AddListener(ResetBedOrientation);
+            }
+
+            if (btnRelocate != null)
+            {
+                btnRelocate.onClick.RemoveAllListeners();
+                btnRelocate.onClick.AddListener(RelocateBed);
+            }
+
+            var btnPutar = transform.Find("TopHeaderCard/Btn_PutarKasur")?.GetComponent<Button>() ??
+                           transform.Find("Btn_PutarKasur")?.GetComponent<Button>();
+            if (btnPutar != null)
+            {
+                btnPutar.onClick.RemoveAllListeners();
+                btnPutar.onClick.AddListener(() => RotateBed(45f));
+            }
+
+            var btnRelocateTop = transform.Find("TopHeaderCard/Btn_PindahKasur")?.GetComponent<Button>();
+            if (btnRelocateTop != null)
+            {
+                btnRelocateTop.onClick.RemoveAllListeners();
+                btnRelocateTop.onClick.AddListener(RelocateBed);
+            }
+        }
+
+        public void RelocateBed()
+        {
+            var placement = FindAnyObjectByType<AR.ARTabletopPlacement>();
+            if (placement != null)
+            {
+                placement.ResetPlacement();
+            }
+
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayButtonClickSFX();
+            }
+        }
+
+        public void RotateBed(float angle)
+        {
+            var manipulator = FindAnyObjectByType<AR.ARBedManipulator>();
+            if (manipulator != null)
+            {
+                manipulator.RotateBedStep(angle);
+            }
+            else
+            {
+                var placement = FindAnyObjectByType<AR.ARTabletopPlacement>();
+                GameObject bed = placement != null ? placement.SpawnedPatientInstance : GameObject.Find("Instance_PatientBed");
+                if (bed != null)
+                {
+                    bed.transform.Rotate(Vector3.up, angle, Space.World);
+                }
+            }
+
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayButtonClickSFX();
+            }
+        }
+
+        public void ResetBedOrientation()
+        {
+            var manipulator = FindAnyObjectByType<AR.ARBedManipulator>();
+            if (manipulator != null)
+            {
+                manipulator.ResetOrientationTowardsCamera();
+            }
+            else
+            {
+                var bed = GameObject.Find("Instance_PatientBed");
+                if (bed != null && Camera.main != null)
+                {
+                    Vector3 toCam = Camera.main.transform.position - bed.transform.position;
+                    toCam.y = 0;
+                    if (toCam.sqrMagnitude > 0.001f) bed.transform.rotation = Quaternion.LookRotation(toCam);
+                }
+            }
+
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayButtonClickSFX();
+            }
+        }
+
+        /// <summary>
+        /// Menautkan tab filter kategori pada kotak obat UKS (Semua, Herbal, P3K).
+        /// </summary>
+        public void SetupFilterTabs()
+        {
+            tabAllBtn = transform.Find("DrawerContainer/FilterTabs/Tab_All")?.GetComponent<Button>();
+            tabHerbalBtn = transform.Find("DrawerContainer/FilterTabs/Tab_Herbal")?.GetComponent<Button>();
+            tabP3KBtn = transform.Find("DrawerContainer/FilterTabs/Tab_P3K")?.GetComponent<Button>();
+
+            var allLoadedItems = Resources.LoadAll<ItemData>("GameData/Items");
+            int totalCount = allLoadedItems != null && allLoadedItems.Length > 0 ? allLoadedItems.Length : 10;
+            int herbalCount = 0;
+            int p3kCount = 0;
+            if (allLoadedItems != null)
+            {
+                foreach (var it in allLoadedItems)
+                {
+                    if (it == null) continue;
+                    if (it.Category == Core.ItemCategory.Herbal) herbalCount++;
+                    else p3kCount++;
+                }
+            }
+            if (herbalCount == 0 && p3kCount == 0) { herbalCount = 3; p3kCount = 7; }
+
+            EnsureTabButtonConfig(tabAllBtn, $"SEMUA BAHAN ({totalCount})");
+            EnsureTabButtonConfig(tabHerbalBtn, $"HERBAL ALAMI ({herbalCount})");
+            EnsureTabButtonConfig(tabP3KBtn, $"P3K MEDIS ({p3kCount})");
+
+            var ftRt = transform.Find("DrawerContainer/FilterTabs")?.GetComponent<RectTransform>();
+            if (ftRt != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(ftRt);
+            }
+
+            if (tabAllBtn != null)
+            {
+                tabAllBtn.onClick.RemoveAllListeners();
+                tabAllBtn.onClick.AddListener(() => SetFilter(DrawerCategoryFilter.All));
+            }
+            if (tabHerbalBtn != null)
+            {
+                tabHerbalBtn.onClick.RemoveAllListeners();
+                tabHerbalBtn.onClick.AddListener(() => SetFilter(DrawerCategoryFilter.Herbal));
+            }
+            if (tabP3KBtn != null)
+            {
+                tabP3KBtn.onClick.RemoveAllListeners();
+                tabP3KBtn.onClick.AddListener(() => SetFilter(DrawerCategoryFilter.P3K));
+            }
+
+            UpdateFilterTabVisuals();
+        }
+
+        private void EnsureTabButtonConfig(Button btn, string defaultText)
+        {
+            if (btn == null) return;
+
+            var rtBtn = btn.GetComponent<RectTransform>();
+            if (rtBtn != null)
+            {
+                if (rtBtn.sizeDelta.x < 100f || rtBtn.sizeDelta.y < 30f)
+                {
+                    rtBtn.sizeDelta = new Vector2(280f, 44f);
+                }
+            }
+
+            var le = btn.GetComponent<LayoutElement>();
+            if (le == null) le = btn.gameObject.AddComponent<LayoutElement>();
+            le.minWidth = 140f;
+            le.minHeight = 44f;
+            le.preferredWidth = 280f;
+            le.preferredHeight = 44f;
+            le.flexibleWidth = 1f;
+            le.flexibleHeight = 0f;
+
+            var tmp = btn.GetComponentInChildren<TextMeshProUGUI>();
+            if (tmp != null)
+            {
+                var rt = tmp.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    rt.anchorMin = Vector2.zero;
+                    rt.anchorMax = Vector2.one;
+                    rt.offsetMin = new Vector2(6f, 2f);
+                    rt.offsetMax = new Vector2(-6f, -2f);
+                }
+                tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                tmp.overflowMode = TextOverflowModes.Ellipsis;
+                tmp.enableAutoSizing = true;
+                tmp.fontSizeMin = 11f;
+                tmp.fontSizeMax = 17f;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.fontStyle = FontStyles.Bold;
+                if (!string.IsNullOrEmpty(defaultText) && (string.IsNullOrEmpty(tmp.text) || tmp.text.Length > 25))
+                {
+                    tmp.text = defaultText;
+                }
+                tmp.ForceMeshUpdate();
+            }
+        }
+
+        public void SetFilter(DrawerCategoryFilter filter)
+        {
+            currentFilter = filter;
+            UpdateFilterTabVisuals();
+            RefreshDrawerItems();
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayButtonClickSFX();
+            }
+        }
+
+        private void UpdateFilterTabVisuals()
+        {
+            Sprite pillSprite = Resources.Load<Sprite>("UI/ui_badge_pill");
+            if (tabAllBtn != null)
+            {
+                var img = tabAllBtn.GetComponent<Image>();
+                if (img != null)
+                {
+                    if (pillSprite != null) { img.sprite = pillSprite; img.type = Image.Type.Sliced; }
+                    img.color = currentFilter == DrawerCategoryFilter.All ? new Color(0.24f, 0.40f, 0.65f, 1f) : new Color(0.12f, 0.18f, 0.28f, 0.85f);
+                }
+            }
+            if (tabHerbalBtn != null)
+            {
+                var img = tabHerbalBtn.GetComponent<Image>();
+                if (img != null)
+                {
+                    if (pillSprite != null) { img.sprite = pillSprite; img.type = Image.Type.Sliced; }
+                    img.color = currentFilter == DrawerCategoryFilter.Herbal ? new Color(0.16f, 0.58f, 0.30f, 1f) : new Color(0.08f, 0.24f, 0.14f, 0.85f);
+                }
+            }
+            if (tabP3KBtn != null)
+            {
+                var img = tabP3KBtn.GetComponent<Image>();
+                if (img != null)
+                {
+                    if (pillSprite != null) { img.sprite = pillSprite; img.type = Image.Type.Sliced; }
+                    img.color = currentFilter == DrawerCategoryFilter.P3K ? new Color(0.18f, 0.45f, 0.78f, 1f) : new Color(0.10f, 0.22f, 0.40f, 0.85f);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Menampilkan petunjuk pemeriksaan hasil tap hotspot tubuh pasien.
+        /// </summary>
+        public void ShowExaminationTip(string tip)
+        {
+            if (vitalSignsText != null)
+            {
+                vitalSignsText.text = tip;
+            }
+
+            if (caseDescriptionText != null)
+            {
+                StartCoroutine(FlashTextNotice(caseDescriptionText));
+            }
+        }
+
+        private System.Collections.IEnumerator FlashTextNotice(TextMeshProUGUI tmp)
+        {
+            Color origColor = tmp.color;
+            tmp.color = new Color(1.0f, 0.90f, 0.35f);
+            yield return new WaitForSeconds(2.0f);
+            tmp.color = origColor;
+        }
+
+        public void Show()
+        {
+            if (hudRoot != null) hudRoot.SetActive(true);
+        }
+
+        public void Hide()
+        {
+            if (hudRoot != null) hudRoot.SetActive(false);
+        }
+
+        /// <summary>
+        /// Menampilkan data kasus pasien yang sedang diperiksa langsung dari PatientCaseData (Single Source of Truth).
+        /// </summary>
+        public void DisplayCaseInfo(PatientCaseData patientCase)
+        {
+            if (patientCase == null) return;
+
+            if (caseTitleText != null)
+            {
+                caseTitleText.text = $"<b>{patientCase.CaseTitle.ToUpper()}</b>";
+            }
+
+            if (caseDescriptionText != null)
+            {
+                caseDescriptionText.text = $"<b>{patientCase.PatientName}:</b> {patientCase.PatientDialogue}";
+            }
+
+            if (patientAvatarImage != null && !string.IsNullOrEmpty(patientCase.AvatarResourcePath))
+            {
+                Sprite avatarSprite = Resources.Load<Sprite>(patientCase.AvatarResourcePath);
+                if (avatarSprite != null)
+                {
+                    patientAvatarImage.sprite = avatarSprite;
+                }
+            }
+
+            if (vitalSignsText != null)
+            {
+                vitalSignsText.text = patientCase.InitialVitalSigns;
+            }
+
+            int totalSteps = patientCase.RequiredTreatmentSteps != null ? patientCase.RequiredTreatmentSteps.Count : 1;
+            UpdateProgressIndicator(0, totalSteps);
+
+            // Tampilkan kartu cerita pengantar awal kasus
+            ShowCaseStoryIntro(patientCase);
+        }
+
+        public void ForceResetIntroTracking()
+        {
+            lastIntroShownCase = null;
+            introDismissedForCurrentCase = false;
+        }
+
+        public void DismissIntroModal()
+        {
+            introDismissedForCurrentCase = true;
+            if (caseIntroModal != null) caseIntroModal.SetActive(false);
+        }
+
+        public void ShowCaseStoryIntro(PatientCaseData patientCase)
+        {
+            if (patientCase == null) return;
+            if (lastIntroShownCase == patientCase && introDismissedForCurrentCase)
+            {
+                return;
+            }
+            if (lastIntroShownCase != patientCase)
+            {
+                lastIntroShownCase = patientCase;
+                introDismissedForCurrentCase = false;
+            }
+
+            if (caseIntroModal == null)
+            {
+                caseIntroModal = transform.Find("Modal_CaseStoryIntro")?.gameObject ??
+                                 transform.parent?.Find("Modal_CaseStoryIntro")?.gameObject;
+            }
+
+            if (caseIntroModal != null)
+            {
+                caseIntroModal.SetActive(true);
+
+                var titleTmp = introTitleText ?? caseIntroModal.transform.Find("Card/IntroTitle")?.GetComponent<TextMeshProUGUI>();
+                if (titleTmp != null) titleTmp.text = "PASIEN BARU DI RUANG UKS";
+
+                var nameTmp = introPatientNameText ?? caseIntroModal.transform.Find("Card/PatientNameBadge")?.GetComponent<TextMeshProUGUI>();
+                if (nameTmp != null) nameTmp.text = $"<b>{patientCase.PatientName.ToUpper()}</b> (Siswa SD)";
+
+                var storyTmp = introStoryText ?? caseIntroModal.transform.Find("Card/IncidentStoryText")?.GetComponent<TextMeshProUGUI>();
+                if (storyTmp != null) storyTmp.text = $"<b>Apa yang terjadi?</b>\n{patientCase.IncidentStory}";
+
+                var missionTmp = introMissionText ?? caseIntroModal.transform.Find("Card/MissionChecklistText")?.GetComponent<TextMeshProUGUI>();
+                if (missionTmp != null) missionTmp.text = $"<b>Misi Dokter Cilik:</b>\n{patientCase.MissionChecklist}";
+
+                var avImg = introAvatarImage ?? caseIntroModal.transform.Find("Card/AvatarPlate/AvatarIcon")?.GetComponent<Image>();
+                if (avImg != null && !string.IsNullOrEmpty(patientCase.AvatarResourcePath))
+                {
+                    var sp = Resources.Load<Sprite>(patientCase.AvatarResourcePath);
+                    if (sp != null) avImg.sprite = sp;
+                }
+
+                // Wire tombol pemilih kasus cepat (Doni / Siti / Budi)
+                WireCaseSelectorButton("Card/CaseSwitcherRow/Btn_CaseDoni", Core.PatientCondition.LukaGores, patientCase.Condition);
+                WireCaseSelectorButton("Card/CaseSwitcherRow/Btn_CaseSiti", Core.PatientCondition.DemamRingan, patientCase.Condition);
+                WireCaseSelectorButton("Card/CaseSwitcherRow/Btn_CaseBudi", Core.PatientCondition.KeseleoRingan, patientCase.Condition);
+
+                var startBtn = introStartButton ?? caseIntroModal.transform.Find("Card/Btn_StartTreatment")?.GetComponent<Button>();
+                if (startBtn != null)
+                {
+                    var btnText = startBtn.GetComponentInChildren<TextMeshProUGUI>();
+                    if (btnText != null) btnText.text = $"Mulai Rawat {patientCase.PatientName} >";
+
+                    startBtn.onClick.RemoveAllListeners();
+                    startBtn.onClick.AddListener(() =>
+                    {
+                        introDismissedForCurrentCase = true;
+                        if (AudioManager.Instance != null) AudioManager.Instance.PlayButtonClickSFX();
+                        caseIntroModal.SetActive(false);
+                        ShowInteractiveGuide(patientCase.Step1GuidePrompt);
+                    });
+                }
+            }
+        }
+
+        private void WireCaseSelectorButton(string relativePath, Core.PatientCondition targetCond, Core.PatientCondition activeCond)
+        {
+            if (caseIntroModal == null) return;
+            var btn = caseIntroModal.transform.Find(relativePath)?.GetComponent<Button>();
+            if (btn == null) return;
+
+            bool isSelected = targetCond == activeCond;
+            var img = btn.GetComponent<Image>();
+            if (img != null)
+            {
+                img.color = isSelected
+                    ? new Color(0.18f, 0.62f, 0.42f, 1f)
+                    : new Color(0.14f, 0.22f, 0.34f, 0.90f);
+            }
+
+            btn.onClick.RemoveAllListeners();
+            btn.onClick.AddListener(() =>
+            {
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayButtonClickSFX();
+                if (treatmentController == null) treatmentController = FindAnyObjectByType<PatientTreatmentController>();
+                if (treatmentController != null)
+                {
+                    treatmentController.SwitchToCaseCondition(targetCond, true);
+                }
+            });
+        }
+
+        public void ShowInteractiveGuide(string message)
+        {
+            if (interactiveGuideBanner == null)
+            {
+                var banner = transform.Find("DrawerGuideBanner") ?? transform.Find("TopHeaderCard/DrawerGuideBanner");
+                if (banner != null) interactiveGuideBanner = banner.gameObject;
+            }
+
+            if (interactiveGuideText == null && interactiveGuideBanner != null)
+            {
+                interactiveGuideText = interactiveGuideBanner.GetComponentInChildren<TextMeshProUGUI>();
+            }
+
+            if (interactiveGuideBanner != null && !interactiveGuideBanner.activeSelf)
+                interactiveGuideBanner.SetActive(true);
+
+            if (interactiveGuideText != null)
+                interactiveGuideText.text = message;
+        }
+
+        public void OnItemCardSelected(ItemData item, GameObject clickedBtnObj = null)
+        {
+            activeSelectedItem = item;
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayButtonClickSFX();
+
+            UpdateDrawerSelectedCardHighlight(clickedBtnObj);
+            ShowInteractiveGuide($"Tarik <b>{item.ItemName}</b> ke area luka pasien (atau ketuk titik luka yang menyala di tubuh pasien)!");
+            HighlightRelevantHotspots();
+        }
+
+        private void UpdateDrawerSelectedCardHighlight(GameObject selectedBtnObj)
+        {
+            if (drawerItemContainer == null) return;
+            for (int i = 0; i < drawerItemContainer.childCount; i++)
+            {
+                var child = drawerItemContainer.GetChild(i).gameObject;
+                var img = child.GetComponent<Image>();
+                if (img == null) continue;
+
+                bool isHerbal = child.name.Contains("sirih") || child.name.Contains("lidah") || child.name.Contains("jahe");
+                if (child == selectedBtnObj)
+                {
+                    img.color = new Color(0.85f, 0.56f, 0.12f, 0.98f); // Sorot Emas Hangat saat dipilih
+                }
+                else
+                {
+                    img.color = isHerbal
+                        ? new Color(0.10f, 0.38f, 0.20f, 0.95f)
+                        : new Color(0.12f, 0.32f, 0.58f, 0.95f);
+                }
+            }
+        }
+
+        public void OnItemDragStarted(ItemData item)
+        {
+            activeSelectedItem = item;
+            ShowInteractiveGuide($"Arahkan dan lepaskan <b>{item.ItemName}</b> tepat di atas area keluhan pasien!");
+            HighlightRelevantHotspots();
+        }
+
+        public void OnItemDragCancelled()
+        {
+            ShowInteractiveGuide("Tarik alat medis dari kotak obat langsung ke luka di tubuh pasien untuk merawatnya");
+        }
+
+        public void OnItemApplied(ItemData item, PatientBodyHotspot hotspot)
+        {
+            activeSelectedItem = null;
+            UpdateDrawerSelectedCardHighlight(null);
+        }
+
+        public void OnWrongItemRejected(ItemData wrongItem, string specificExplanation = null)
+        {
+            activeSelectedItem = null;
+            UpdateDrawerSelectedCardHighlight(null);
+
+            if (!string.IsNullOrWhiteSpace(specificExplanation))
+            {
+                ShowInteractiveGuide($"Kurang tepat: {specificExplanation}");
+            }
+            else if (wrongItem != null)
+            {
+                ShowInteractiveGuide($"<b>{wrongItem.ItemName}</b> belum tepat untuk langkah ini. Yuk coba pilih bahan lain!");
+            }
+        }
+
+        private void HighlightRelevantHotspots()
+        {
+            var hotspots = FindObjectsByType<PatientBodyHotspot>(FindObjectsInactive.Exclude);
+            foreach (var hs in hotspots)
+            {
+                if (hs != null && hs.gameObject.activeInHierarchy)
+                {
+                    hs.SetHovered(true);
+                }
+            }
+        }
+
+        private Coroutine progressTweenCoroutine;
+
+        public void UpdateProgressIndicator(int currentStep, int totalSteps)
+        {
+            if (progressStepText != null)
+            {
+                progressStepText.text = $"Langkah Penanganan: <b>{currentStep} / {totalSteps}</b> (Pilih tindakan di bawah)";
+            }
+
+            if (stepProgressFillBar != null && totalSteps > 0)
+            {
+                float targetT = Mathf.Clamp01((float)currentStep / totalSteps);
+                if (progressTweenCoroutine != null) StopCoroutine(progressTweenCoroutine);
+                if (gameObject.activeInHierarchy)
+                {
+                    progressTweenCoroutine = StartCoroutine(AnimateProgressFill(targetT));
+                }
+                else
+                {
+                    var rt = stepProgressFillBar.rectTransform;
+                    rt.anchorMin = Vector2.zero;
+                    rt.anchorMax = new Vector2(targetT, 1f);
+                    rt.offsetMin = Vector2.zero;
+                    rt.offsetMax = Vector2.zero;
+                }
+            }
+        }
+
+        private System.Collections.IEnumerator AnimateProgressFill(float targetT)
+        {
+            var rt = stepProgressFillBar.rectTransform;
+            float startT = rt.anchorMax.x;
+            Color baseColor = new Color(0.20f, 0.85f, 0.65f, 1f);
+            Color highlightColor = new Color(0.65f, 1f, 0.85f, 1f);
+
+            yield return ARKlinikNusantara.Utilities.Ease.Tween(0.35f, t =>
+            {
+                float curr = Mathf.Lerp(startT, targetT, t);
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = new Vector2(curr, 1f);
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+                stepProgressFillBar.color = Color.Lerp(highlightColor, baseColor, t);
+            }, ARKlinikNusantara.Utilities.Ease.OutCubic, true);
+
+            stepProgressFillBar.color = baseColor;
+            progressTweenCoroutine = null;
+        }
+
+        /// <summary>
+        /// Memperbarui teks tanda vital pasien secara dinamis langsung dari PatientCaseData (Single Source of Truth).
+        /// </summary>
+        public void UpdateVitalSignsForStep(Core.PatientCondition condition, int stepIndex)
+        {
+            if (vitalSignsText == null) return;
+            if (treatmentController == null) treatmentController = FindAnyObjectByType<PatientTreatmentController>();
+            if (treatmentController != null && treatmentController.CurrentCase != null)
+            {
+                vitalSignsText.text = treatmentController.CurrentCase.GetVitalSignsForStep(stepIndex);
+            }
+        }
+
+        /// <summary>
+        /// Mengisi drawer item dengan seluruh daftar ItemData yang tersedia di game.
+        /// Siswa dapat memilih bahan apa pun untuk menguji pemahaman tindakan medis mereka.
+        /// </summary>
+        public void RefreshDrawerItems()
+        {
+            if (drawerItemContainer == null)
+            {
+                var grid = transform.Find("DrawerContainer/DrawerScrollView/DrawerGrid") ??
+                           transform.Find("DrawerContainer/DrawerGrid");
+                if (grid != null) drawerItemContainer = grid;
+                else
+                {
+                    var drawer = transform.Find("DrawerContainer");
+                    if (drawer != null) drawerItemContainer = drawer;
+                    else return;
+                }
+            }
+
+            // Bersihkan item tombol lama (nonaktifkan seketika agar GridLayoutGroup langsung bersih)
+            for (int i = drawerItemContainer.childCount - 1; i >= 0; i--)
+            {
+                var child = drawerItemContainer.GetChild(i).gameObject;
+                child.SetActive(false);
+                Destroy(child);
+            }
+
+            var manager = InventoryEncyclopediaManager.Instance;
+            IReadOnlyList<ItemData> items = null;
+            if (manager != null && manager.AllAvailableItems != null && manager.AllAvailableItems.Count > 0)
+            {
+                items = manager.AllAvailableItems;
+            }
+            else
+            {
+                // Fallback muat langsung dari Resources
+                var loaded = Resources.LoadAll<ItemData>("GameData/Items");
+                if (loaded != null && loaded.Length > 0)
+                {
+                    items = loaded;
+                }
+            }
+
+            if (items == null || items.Count == 0)
+            {
+                Debug.LogWarning("[TreatmentUIController] Tidak ada ItemData yang ditemukan untuk drawer!");
+                return;
+            }
+
+            // Sesuaikan ukuran kolom GridLayoutGroup agar pas proporsional di layar HP
+            var gridLayout = drawerItemContainer.GetComponent<GridLayoutGroup>();
+            float cellW = 450f;
+            if (gridLayout != null)
+            {
+                float containerW = (drawerItemContainer.parent as RectTransform)?.rect.width ?? 0f;
+                if (containerW <= 50f)
+                {
+                    containerW = (drawerContainer?.GetComponent<RectTransform>())?.rect.width ?? 940f;
+                }
+                float availableW = containerW > 300f ? (containerW - 24f - 16f) : 900f;
+                cellW = Mathf.Clamp(availableW * 0.5f, 380f, 480f);
+
+                gridLayout.cellSize = new Vector2(cellW, 138f);
+                gridLayout.spacing = new Vector2(16f, 12f);
+            }
+
+            int createdCount = 0;
+
+            // Tampilkan tombol aksi langsung dari PatientCaseData (contoh: "Istirahatkan", "Beri Minum Air")
+            if (currentFilter == DrawerCategoryFilter.All || currentFilter == DrawerCategoryFilter.P3K)
+            {
+                var allCases = Resources.LoadAll<PatientCaseData>("GameData/Cases");
+                if (allCases != null)
+                {
+                    HashSet<string> addedActionIds = new HashSet<string>();
+                    foreach (var c in allCases)
+                    {
+                        if (c == null || c.RequiredTreatmentSteps == null) continue;
+                        foreach (var step in c.RequiredTreatmentSteps)
+                        {
+                            if (step != null && step.IsActionStep && !addedActionIds.Contains(step.requiredActionId))
+                            {
+                                addedActionIds.Add(step.requiredActionId);
+                                CreateStyledActionButton(step, cellW);
+                                createdCount++;
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                if (item == null) continue;
+
+                // Filter kategori tab aktif
+                if (currentFilter == DrawerCategoryFilter.Herbal && item.Category != Core.ItemCategory.Herbal) continue;
+                if (currentFilter == DrawerCategoryFilter.P3K && item.Category != Core.ItemCategory.P3K) continue;
+
+                GameObject btnObj = CreateStyledDrawerButton(item, cellW);
+                SetupDrawerItemButton(btnObj, item);
+                createdCount++;
+            }
+
+            Debug.Log($"[TreatmentUIController] Berhasil membuat {createdCount} tombol opsi penanganan pasien (Filter: {currentFilter}).");
+        }
+
+        private GameObject CreateStyledActionButton(TreatmentStep actionStep, float cellWidth = 450f)
+        {
+            GameObject btnObj = new GameObject($"Btn_{actionStep.requiredActionId}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(UIButtonFeedback));
+            btnObj.transform.SetParent(drawerItemContainer, false);
+
+            var rect = btnObj.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(cellWidth, 138f);
+
+            Color baseColor = new Color(0.16f, 0.42f, 0.56f, 0.96f);
+            Color highlightColor = new Color(0.22f, 0.56f, 0.74f, 1f);
+            Color pressedColor = new Color(0.10f, 0.28f, 0.38f, 1f);
+
+            var img = btnObj.GetComponent<Image>();
+            img.color = baseColor;
+            Sprite btnSprite = Resources.Load<Sprite>("UI/ui_button_rounded");
+            if (btnSprite != null)
+            {
+                img.sprite = btnSprite;
+                img.type = Image.Type.Sliced;
+            }
+
+            var btn = btnObj.GetComponent<Button>();
+            var colors = btn.colors;
+            colors.normalColor = baseColor;
+            colors.highlightedColor = highlightColor;
+            colors.pressedColor = pressedColor;
+            colors.selectedColor = highlightColor;
+            btn.colors = colors;
+
+            GameObject iconPlate = new GameObject("IconPlate", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            iconPlate.transform.SetParent(btnObj.transform, false);
+            var plateRect = iconPlate.GetComponent<RectTransform>();
+            plateRect.anchorMin = new Vector2(0f, 0.5f);
+            plateRect.anchorMax = new Vector2(0f, 0.5f);
+            plateRect.pivot = new Vector2(0f, 0.5f);
+            plateRect.anchoredPosition = new Vector2(14f, 0f);
+            plateRect.sizeDelta = new Vector2(85f, 85f);
+
+            var plateImg = iconPlate.GetComponent<Image>();
+            plateImg.color = new Color(0f, 0f, 0f, 0.35f);
+            Sprite darkPlateSprite = Resources.Load<Sprite>("UI/ui_panel_dark");
+            if (darkPlateSprite != null)
+            {
+                plateImg.sprite = darkPlateSprite;
+                plateImg.type = Image.Type.Sliced;
+            }
+            plateImg.raycastTarget = false;
+
+            GameObject iconObj = new GameObject("ActionIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            iconObj.transform.SetParent(iconPlate.transform, false);
+            var iconRect = iconObj.GetComponent<RectTransform>();
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = new Vector2(8f, 8f);
+            iconRect.offsetMax = new Vector2(-8f, -8f);
+
+            var iconImg = iconObj.GetComponent<Image>();
+            iconImg.raycastTarget = false;
+            Sprite spr = Resources.Load<Sprite>(actionStep.requiredActionId.Contains("minum") ? "Icons/icon_air_mengalir" : "Icons/icon_badge_redcross");
+            if (spr != null)
+            {
+                iconImg.sprite = spr;
+                iconImg.preserveAspect = true;
+            }
+
+            GameObject badgePlate = new GameObject("CategoryBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            badgePlate.transform.SetParent(btnObj.transform, false);
+            var badgeRect = badgePlate.GetComponent<RectTransform>();
+            badgeRect.anchorMin = new Vector2(0f, 0.72f);
+            badgeRect.anchorMax = new Vector2(0f, 0.72f);
+            badgeRect.pivot = new Vector2(0f, 0.5f);
+            badgeRect.anchoredPosition = new Vector2(112f, 14f);
+            badgeRect.sizeDelta = new Vector2(130f, 28f);
+
+            var badgeImg = badgePlate.GetComponent<Image>();
+            badgeImg.color = new Color(0.82f, 0.52f, 0.14f, 0.95f);
+            Sprite pillSprite = Resources.Load<Sprite>("UI/ui_badge_pill");
+            if (pillSprite != null)
+            {
+                badgeImg.sprite = pillSprite;
+                badgeImg.type = Image.Type.Sliced;
+            }
+            badgeImg.raycastTarget = false;
+
+            GameObject badgeTxtObj = new GameObject("BadgeText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            badgeTxtObj.transform.SetParent(badgePlate.transform, false);
+            var bTxtRt = badgeTxtObj.GetComponent<RectTransform>();
+            bTxtRt.anchorMin = Vector2.zero;
+            bTxtRt.anchorMax = Vector2.one;
+            bTxtRt.offsetMin = Vector2.zero;
+            bTxtRt.offsetMax = Vector2.zero;
+
+            var badgeTmp = badgeTxtObj.GetComponent<TextMeshProUGUI>();
+            badgeTmp.text = "AKSI P3K";
+            badgeTmp.fontSize = 14f;
+            badgeTmp.fontStyle = FontStyles.Bold;
+            badgeTmp.alignment = TextAlignmentOptions.Center;
+            badgeTmp.color = new Color(1.0f, 0.95f, 0.78f);
+            badgeTmp.raycastTarget = false;
+
+            GameObject titleObj = new GameObject("ItemNameText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            titleObj.transform.SetParent(btnObj.transform, false);
+            var titleRect = titleObj.GetComponent<RectTransform>();
+            titleRect.anchorMin = new Vector2(0f, 0.30f);
+            titleRect.anchorMax = new Vector2(1f, 0.72f);
+            titleRect.offsetMin = new Vector2(112f, 0f);
+            titleRect.offsetMax = new Vector2(-12f, 0f);
+
+            var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
+            titleTmp.text = actionStep.requiredActionLabel;
+            titleTmp.fontSize = 20f;
+            titleTmp.fontStyle = FontStyles.Bold;
+            titleTmp.alignment = TextAlignmentOptions.Left;
+            titleTmp.color = Color.white;
+            titleTmp.textWrappingMode = TextWrappingModes.Normal;
+            titleTmp.raycastTarget = false;
+
+            GameObject subObj = new GameObject("SubLabelText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            subObj.transform.SetParent(btnObj.transform, false);
+            var subRect = subObj.GetComponent<RectTransform>();
+            subRect.anchorMin = new Vector2(0f, 0.05f);
+            subRect.anchorMax = new Vector2(1f, 0.32f);
+            subRect.offsetMin = new Vector2(112f, 0f);
+            subRect.offsetMax = new Vector2(-12f, 0f);
+
+            var subTmp = subObj.GetComponent<TextMeshProUGUI>();
+            subTmp.text = "Ketuk untuk lakukan aksi";
+            subTmp.fontSize = 16f;
+            subTmp.alignment = TextAlignmentOptions.Left;
+            subTmp.color = new Color(0.95f, 0.90f, 0.75f, 0.95f);
+            subTmp.raycastTarget = false;
+
+            string actId = actionStep.requiredActionId;
+            string actLabel = actionStep.requiredActionLabel;
+            btn.onClick.RemoveAllListeners();
+            btn.onClick.AddListener(() =>
+            {
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayButtonClickSFX();
+                if (treatmentController == null) treatmentController = FindAnyObjectByType<PatientTreatmentController>();
+                if (treatmentController != null)
+                {
+                    treatmentController.ApplyActionTreatment(actId, actLabel);
+                }
+            });
+
+            return btnObj;
+        }
+
+        /// <summary>
+        /// Membuat tombol bahan dengan styling menarik, label jelas, warna kategori, dan efek interaktif.
+        /// Menggunakan format 2 kolom proporsional yang lebar, nyaman disentuh anak, dan tidak berhimpitan.
+        /// </summary>
+        private GameObject CreateStyledDrawerButton(ItemData item, float cellWidth = 450f)
+        {
+            // 1. Root Button dengan 9-Sliced Rounded Corner
+            GameObject btnObj = new GameObject($"Btn_{item.Id}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(UIButtonFeedback));
+            btnObj.transform.SetParent(drawerItemContainer, false);
+
+            var rect = btnObj.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(cellWidth, 138f);
+
+            bool isHerbal = item.Category == Core.ItemCategory.Herbal;
+
+            // Palet Warna: Hijau Zamrud untuk Herbal, Biru Medis untuk P3K Modern
+            Color baseColor = isHerbal 
+                ? new Color(0.10f, 0.38f, 0.20f, 0.95f) 
+                : new Color(0.12f, 0.32f, 0.58f, 0.95f);
+
+            Color highlightColor = isHerbal
+                ? new Color(0.16f, 0.55f, 0.28f, 1f)
+                : new Color(0.18f, 0.45f, 0.78f, 1f);
+
+            Color pressedColor = isHerbal
+                ? new Color(0.06f, 0.25f, 0.12f, 1f)
+                : new Color(0.08f, 0.20f, 0.40f, 1f);
+
+            var img = btnObj.GetComponent<Image>();
+            img.color = baseColor;
+            Sprite btnSprite = Resources.Load<Sprite>("UI/ui_button_rounded");
+            if (btnSprite != null)
+            {
+                img.sprite = btnSprite;
+                img.type = Image.Type.Sliced;
+            }
+
+            var btn = btnObj.GetComponent<Button>();
+            var colors = btn.colors;
+            colors.normalColor = baseColor;
+            colors.highlightedColor = highlightColor;
+            colors.pressedColor = pressedColor;
+            colors.selectedColor = highlightColor;
+            btn.colors = colors;
+
+            // 2. Icon Plate di sisi kiri tombol (Rounded Dark Plate)
+            GameObject iconPlate = new GameObject("IconPlate", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            iconPlate.transform.SetParent(btnObj.transform, false);
+            var plateRect = iconPlate.GetComponent<RectTransform>();
+            plateRect.anchorMin = new Vector2(0f, 0.5f);
+            plateRect.anchorMax = new Vector2(0f, 0.5f);
+            plateRect.pivot = new Vector2(0f, 0.5f);
+            plateRect.anchoredPosition = new Vector2(14f, 0f);
+            plateRect.sizeDelta = new Vector2(85f, 85f);
+
+            var plateImg = iconPlate.GetComponent<Image>();
+            plateImg.color = new Color(0f, 0f, 0f, 0.35f);
+            Sprite darkPlateSprite = Resources.Load<Sprite>("UI/ui_panel_dark");
+            if (darkPlateSprite != null)
+            {
+                plateImg.sprite = darkPlateSprite;
+                plateImg.type = Image.Type.Sliced;
+            }
+            plateImg.raycastTarget = false;
+
+            // Sprite Icon Aset Medis 2D
+            GameObject iconObj = new GameObject("ItemIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            iconObj.transform.SetParent(iconPlate.transform, false);
+            var iconRect = iconObj.GetComponent<RectTransform>();
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = new Vector2(6f, 6f);
+            iconRect.offsetMax = new Vector2(-6f, -6f);
+
+            var iconImg = iconObj.GetComponent<Image>();
+            iconImg.raycastTarget = false;
+            Sprite spr = item.Icon != null ? item.Icon : Resources.Load<Sprite>($"Icons/icon_{item.Id}");
+            if (spr != null)
+            {
+                iconImg.sprite = spr;
+                iconImg.preserveAspect = true;
+            }
+            else
+            {
+                iconImg.color = isHerbal ? new Color(0.3f, 0.85f, 0.4f, 0.8f) : new Color(0.35f, 0.65f, 1f, 0.8f);
+            }
+
+            // 3. Pill Badge Kategori di kanan atas (Pill Berisi: HERBAL / P3K MEDIS)
+            GameObject badgePlate = new GameObject("CategoryBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            badgePlate.transform.SetParent(btnObj.transform, false);
+            var badgeRect = badgePlate.GetComponent<RectTransform>();
+            badgeRect.anchorMin = new Vector2(0f, 0.72f);
+            badgeRect.anchorMax = new Vector2(0f, 0.72f);
+            badgeRect.pivot = new Vector2(0f, 0.5f);
+            badgeRect.anchoredPosition = new Vector2(112f, 14f);
+            badgeRect.sizeDelta = new Vector2(isHerbal ? 102f : 120f, 28f);
+
+            var badgeImg = badgePlate.GetComponent<Image>();
+            badgeImg.color = isHerbal ? new Color(0.12f, 0.45f, 0.22f, 0.95f) : new Color(0.14f, 0.35f, 0.65f, 0.95f);
+            Sprite pillSprite = Resources.Load<Sprite>("UI/ui_badge_pill");
+            if (pillSprite != null)
+            {
+                badgeImg.sprite = pillSprite;
+                badgeImg.type = Image.Type.Sliced;
+            }
+            badgeImg.raycastTarget = false;
+
+            GameObject badgeTxtObj = new GameObject("BadgeText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            badgeTxtObj.transform.SetParent(badgePlate.transform, false);
+            var bTxtRt = badgeTxtObj.GetComponent<RectTransform>();
+            bTxtRt.anchorMin = Vector2.zero;
+            bTxtRt.anchorMax = Vector2.one;
+            bTxtRt.offsetMin = Vector2.zero;
+            bTxtRt.offsetMax = Vector2.zero;
+
+            var badgeTmp = badgeTxtObj.GetComponent<TextMeshProUGUI>();
+            badgeTmp.text = isHerbal ? "HERBAL" : "P3K MEDIS";
+            badgeTmp.fontSize = 14f;
+            badgeTmp.fontStyle = FontStyles.Bold;
+            badgeTmp.alignment = TextAlignmentOptions.Center;
+            badgeTmp.color = isHerbal ? new Color(0.70f, 1.0f, 0.75f) : new Color(0.75f, 0.92f, 1.0f);
+            badgeTmp.raycastTarget = false;
+
+            // 4. Nama Utama Bahan / Alat (Teks Tebal Jelas)
+            GameObject titleObj = new GameObject("ItemNameText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            titleObj.transform.SetParent(btnObj.transform, false);
+            var titleRect = titleObj.GetComponent<RectTransform>();
+            titleRect.anchorMin = new Vector2(0f, 0.30f);
+            titleRect.anchorMax = new Vector2(1f, 0.72f);
+            titleRect.offsetMin = new Vector2(112f, 0f);
+            titleRect.offsetMax = new Vector2(-12f, 0f);
+
+            var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
+            titleTmp.text = item.ItemName;
+            titleTmp.fontSize = 20f;
+            titleTmp.fontStyle = FontStyles.Bold;
+            titleTmp.alignment = TextAlignmentOptions.Left;
+            titleTmp.color = Color.white;
+            titleTmp.textWrappingMode = TextWrappingModes.Normal;
+            titleTmp.raycastTarget = false;
+
+            // 5. Sub-label Deskripsi Singkat Fungsi di kanan bawah
+            GameObject subObj = new GameObject("SubLabelText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            subObj.transform.SetParent(btnObj.transform, false);
+            var subRect = subObj.GetComponent<RectTransform>();
+            subRect.anchorMin = new Vector2(0f, 0.05f);
+            subRect.anchorMax = new Vector2(1f, 0.32f);
+            subRect.offsetMin = new Vector2(112f, 0f);
+            subRect.offsetMax = new Vector2(-12f, 0f);
+
+            var subTmp = subObj.GetComponent<TextMeshProUGUI>();
+            subTmp.text = item.ShortTagline;
+            subTmp.fontSize = 17f;
+            subTmp.alignment = TextAlignmentOptions.Left;
+            subTmp.color = new Color(0.85f, 0.94f, 0.98f, 0.92f);
+            subTmp.raycastTarget = false;
+
+            return btnObj;
+        }
+
+        private void SetupDrawerItemButton(GameObject btnObj, ItemData item)
+        {
+            var btn = btnObj.GetComponent<Button>();
+
+            // Pasang UIDragToWorldHandler opsional
+            var dragHandler = btnObj.GetComponent<UIDragToWorldHandler>();
+            if (dragHandler == null)
+            {
+                dragHandler = btnObj.AddComponent<UIDragToWorldHandler>();
+            }
+
+            var parentCanvas = GetComponentInParent<Canvas>();
+            dragHandler.Initialize(item, parentCanvas, treatmentController);
+
+            if (btn != null)
+            {
+                btn.onClick.RemoveAllListeners();
+                btn.onClick.AddListener(() =>
+                {
+                    Debug.Log($"[TreatmentUIController] Pemain memilih alat: {item.ItemName} ({item.Id}) — siap ditarik/diterapkan ke hotspot luka pasien");
+                    OnItemCardSelected(item, btnObj);
+                });
+            }
+        }
+
+        /// <summary>
+        /// Memunculkan modal dialog umpan balik medis.
+        /// </summary>
+        public void ShowFeedbackModal(bool isSuccess, string title, string message, bool isFinalStep)
+        {
+            if (feedbackModalRoot != null)
+            {
+                feedbackModalRoot.SetActive(true);
+            }
+
+            if (feedbackTitleText != null)
+            {
+                feedbackTitleText.text = isSuccess ? $"<color=#00cc66>{title}</color>" : $"<color=#ff4444>{title}</color>";
+            }
+
+            if (feedbackMessageText != null)
+            {
+                feedbackMessageText.text = message;
+            }
+        }
+
+        public void HideFeedbackModal()
+        {
+            if (feedbackModalRoot != null)
+            {
+                feedbackModalRoot.SetActive(false);
+            }
+        }
+
+        private void OnBackClicked()
+        {
+            if (GameFlowManager.Instance != null)
+            {
+                GameFlowManager.Instance.ReturnToMainMenu();
+            }
+            else if (GameModeManager.Instance != null)
+            {
+                GameModeManager.Instance.LoadMainMenu();
+            }
+        }
+    }
+}

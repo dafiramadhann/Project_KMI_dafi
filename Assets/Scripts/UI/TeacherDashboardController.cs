@@ -1,0 +1,289 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+namespace ARKlinikNusantara.UI
+{
+    using ARKlinikNusantara.Managers;
+    using ARKlinikNusantara.Storage;
+
+    /// <summary>
+    /// Controller dashboard ringkasan evaluasi hasil belajar khusus Guru / Evaluator:
+    /// - Menampilkan Total Waktu Bermain, Rasio Bahan SDG 4, Akurasi Prosedur SDG 3.
+    /// - Menampilkan daftar riwayat kesalahan tindakan medis yang sempat dipilih siswa.
+    /// - Fitur ekspor laporan sesi ke file JSON di Application.persistentDataPath ("Session_Report_[Timestamp].json").
+    /// - Tombol reset riwayat kelas untuk pergantian sesi siswa berikutnya.
+    /// </summary>
+    public class TeacherDashboardController : MonoBehaviour
+    {
+        [Header("Root Panel Dashboard")]
+        [SerializeField] private GameObject dashboardPanelRoot;
+        [SerializeField] private Button closeButton;
+
+        [Header("Input Identitas Siswa/Kelas")]
+        [SerializeField] private TMP_InputField studentOrClassInputField;
+
+        [Header("Teks Ringkasan Metrik")]
+        [SerializeField] private TextMeshProUGUI totalPlayTimeText;
+        [SerializeField] private TextMeshProUGUI sdg4MaterialRatioText;
+        [SerializeField] private TextMeshProUGUI sdg4PercentageText;
+        [SerializeField] private TextMeshProUGUI sdg3ProcedureAccuracyText;
+        [SerializeField] private TextMeshProUGUI sdg3CasesCompletedText;
+
+        [Header("Daftar Kesalahan Tindakan Siswa")]
+        [Tooltip("Container ScrollView untuk menampilkan item kesalahan")]
+        [SerializeField] private Transform mistakesListContainer;
+        [SerializeField] private GameObject mistakeItemPrefab;
+        [SerializeField] private TextMeshProUGUI emptyMistakesText;
+
+        [Header("Ekspor & Notifikasi")]
+        [SerializeField] private Button exportReportButton;
+        [SerializeField] private TextMeshProUGUI exportStatusNotificationText;
+
+        [Header("Reset Riwayat Kelas")]
+        [SerializeField] private Button resetClassHistoryButton;
+        [SerializeField] private GameObject resetConfirmModal;
+        [SerializeField] private Button confirmResetButton;
+        [SerializeField] private Button cancelResetButton;
+
+        private void Awake()
+        {
+            if (closeButton != null) closeButton.onClick.AddListener(Hide);
+            if (exportReportButton != null) exportReportButton.onClick.AddListener(ExportSessionReport);
+            if (resetClassHistoryButton != null) resetClassHistoryButton.onClick.AddListener(OpenResetConfirmModal);
+            if (confirmResetButton != null) confirmResetButton.onClick.AddListener(ExecuteResetClassHistory);
+            if (cancelResetButton != null) cancelResetButton.onClick.AddListener(CloseResetConfirmModal);
+
+            CloseResetConfirmModal();
+            ClearNotification();
+        }
+
+        public void Show()
+        {
+            if (dashboardPanelRoot != null) dashboardPanelRoot.SetActive(true);
+            ClearNotification();
+            CloseResetConfirmModal();
+            RefreshDashboard();
+        }
+
+        public void Hide()
+        {
+            if (dashboardPanelRoot != null) dashboardPanelRoot.SetActive(false);
+            CloseResetConfirmModal();
+        }
+
+        /// <summary>
+        /// Mengambil seluruh data performa dari InventoryEncyclopediaManager dan menampilkannya ke dashboard.
+        /// </summary>
+        public void RefreshDashboard()
+        {
+            var manager = InventoryEncyclopediaManager.Instance;
+            if (manager == null) return;
+
+            // 1. Total Waktu Bermain
+            float totalSec = manager.TotalPlayTimeSeconds;
+            int minutes = Mathf.FloorToInt(totalSec / 60f);
+            int seconds = Mathf.FloorToInt(totalSec % 60f);
+            if (totalPlayTimeText != null)
+            {
+                totalPlayTimeText.text = $"Total Waktu Bermain: {minutes:D2} menit {seconds:D2} detik";
+            }
+
+            // 2. Metrik SDG 4 (Pendidikan Berkualitas)
+            int totalItems = manager.AllAvailableItems != null ? manager.AllAvailableItems.Count : 0;
+            int discovered = manager.Metrics.itemsDiscovered;
+            float compPercentage = totalItems > 0 ? ((float)discovered / totalItems) * 100f : 0f;
+
+            if (sdg4MaterialRatioText != null)
+            {
+                sdg4MaterialRatioText.text = $"Bahan Dipelajari: {discovered} / {totalItems} Bahan";
+            }
+
+            if (sdg4PercentageText != null)
+            {
+                sdg4PercentageText.text = $"Kelengkapan Ensiklopedia: {compPercentage:0.0}%";
+            }
+
+            // 3. Metrik SDG 3 (Kesehatan yang Baik)
+            if (sdg3ProcedureAccuracyText != null)
+            {
+                float rate = manager.Metrics.correctProcedureRate;
+                string colorCode = rate >= 75f ? "#00e676" : (rate >= 50f ? "#ffea00" : "#ff5252");
+                sdg3ProcedureAccuracyText.text = $"Akurasi Prosedur P3K: <color={colorCode}>{rate:0.0}%</color>";
+            }
+
+            if (sdg3CasesCompletedText != null)
+            {
+                sdg3CasesCompletedText.text = $"Kasus Ditangani Tepat: {manager.Metrics.casesHandledCorrectly}";
+            }
+
+            // 4. Daftar Kesalahan Penanganan Medis yang Sempat Dipilih
+            PopulateMistakesList(manager.LoggedMistakes);
+        }
+
+        private void PopulateMistakesList(IReadOnlyList<ActionMistakeEntry> mistakes)
+        {
+            if (mistakesListContainer == null) return;
+
+            foreach (Transform child in mistakesListContainer)
+            {
+                if (child != null)
+                {
+                    child.gameObject.SetActive(false);
+                    Destroy(child.gameObject);
+                }
+            }
+
+            bool hasMistakes = mistakes != null && mistakes.Count > 0;
+
+            if (emptyMistakesText != null)
+            {
+                emptyMistakesText.gameObject.SetActive(!hasMistakes);
+                if (!hasMistakes)
+                {
+                    emptyMistakesText.text = "Hebat! Tidak ada kesalahan prosedur medis yang tercatat pada sesi ini.";
+                }
+            }
+
+            if (!hasMistakes) return;
+
+            for (int i = 0; i < mistakes.Count; i++)
+            {
+                var entry = mistakes[i];
+                if (entry == null) continue;
+
+                if (mistakeItemPrefab != null)
+                {
+                    GameObject itemObj = Instantiate(mistakeItemPrefab, mistakesListContainer);
+                    var textComp = itemObj.GetComponentInChildren<TextMeshProUGUI>();
+                    if (textComp != null)
+                    {
+                        textComp.text = $"• <b>{entry.itemName}</b> pada kondisi <i>{entry.conditionName}</i> ({entry.count}x)\n" +
+                                        $"  <color=#ff7777>Risiko:</color> {entry.riskExplanation}";
+                    }
+                }
+                else
+                {
+                    // Fallback pembuatan teks prosedural
+                    GameObject textObj = new GameObject($"MistakeItem_{i}", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    textObj.transform.SetParent(mistakesListContainer, false);
+                    var textComp = textObj.GetComponent<TextMeshProUGUI>();
+                    textComp.fontSize = 17;
+                    textComp.text = $"• <b>{entry.itemName}</b> ({entry.conditionName}) - {entry.count}x\n" +
+                                    $"  <color=#ff8888>{entry.riskExplanation}</color>";
+                }
+            }
+        }
+
+        /// <summary>
+        /// Mengekspor hasil laporan sesi ke file JSON di Application.persistentDataPath ("Session_Report_[Timestamp].json").
+        /// </summary>
+        public void ExportSessionReport()
+        {
+            var manager = InventoryEncyclopediaManager.Instance;
+            if (manager == null) return;
+
+            manager.SaveData();
+
+            string studentLabel = studentOrClassInputField != null && !string.IsNullOrWhiteSpace(studentOrClassInputField.text)
+                ? studentOrClassInputField.text.Trim()
+                : "Siswa_Umum";
+
+            float totalSec = manager.TotalPlayTimeSeconds;
+            int minutes = Mathf.FloorToInt(totalSec / 60f);
+            int seconds = Mathf.FloorToInt(totalSec % 60f);
+            string formattedTime = $"{minutes:D2}m {seconds:D2}s";
+
+            int totalItems = manager.AllAvailableItems != null ? manager.AllAvailableItems.Count : 0;
+            int discovered = manager.Metrics.itemsDiscovered;
+            float compPercentage = totalItems > 0 ? ((float)discovered / totalItems) * 100f : 0f;
+
+            var report = new TeacherSessionReport
+            {
+                reportId = Guid.NewGuid().ToString("N").Substring(0, 8),
+                studentOrClassLabel = studentLabel,
+                sessionTimestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                totalPlayTimeFormatted = formattedTime,
+                totalPlayTimeSeconds = totalSec,
+
+                itemsDiscovered = discovered,
+                totalItemsInGame = totalItems,
+                encyclopediaCompletionPercentage = compPercentage,
+
+                casesHandledCorrectly = manager.Metrics.casesHandledCorrectly,
+                totalCorrectActions = manager.Metrics.totalCorrectActions,
+                totalMistakesMade = manager.Metrics.totalMistakesMade,
+                correctProcedureRate = manager.Metrics.correctProcedureRate,
+                referralCasesRecognized = manager.Metrics.referralCasesRecognized,
+
+                loggedMistakes = new List<ActionMistakeEntry>(manager.LoggedMistakes)
+            };
+
+            string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            string fileName = $"Session_Report_{timestamp}.json";
+            string filePath = Path.Combine(Application.persistentDataPath, fileName);
+
+            try
+            {
+                string json = JsonUtility.ToJson(report, true);
+                File.WriteAllText(filePath, json, Encoding.UTF8);
+
+                ShowNotification($"Laporan sesi berhasil diekspor!\nFile: {fileName}\nPath: {Application.persistentDataPath}", false);
+                Debug.Log($"[TeacherDashboard] Laporan sesi diekspor ke: {filePath}");
+            }
+            catch (Exception ex)
+            {
+                ShowNotification($"Gagal mengekspor file laporan: {ex.Message}", true);
+                Debug.LogError($"[TeacherDashboard] Gagal mengekspor laporan: {ex.Message}");
+            }
+        }
+
+        private void OpenResetConfirmModal()
+        {
+            if (resetConfirmModal != null) resetConfirmModal.SetActive(true);
+        }
+
+        private void CloseResetConfirmModal()
+        {
+            if (resetConfirmModal != null) resetConfirmModal.SetActive(false);
+        }
+
+        /// <summary>
+        /// Membersihkan riwayat permainan seluruh kelas sebelum dipakai siswa/kelompok berikutnya.
+        /// </summary>
+        private void ExecuteResetClassHistory()
+        {
+            if (InventoryEncyclopediaManager.Instance != null)
+            {
+                InventoryEncyclopediaManager.Instance.ResetAllProgress();
+            }
+
+            CloseResetConfirmModal();
+            RefreshDashboard();
+            ShowNotification("Riwayat kelas berhasil dibersihkan untuk siswa berikutnya.", false);
+        }
+
+        private void ShowNotification(string message, bool isError)
+        {
+            if (exportStatusNotificationText != null)
+            {
+                exportStatusNotificationText.gameObject.SetActive(true);
+                exportStatusNotificationText.color = isError ? Color.red : new Color(0.1f, 0.9f, 0.3f);
+                exportStatusNotificationText.text = message;
+            }
+        }
+
+        private void ClearNotification()
+        {
+            if (exportStatusNotificationText != null)
+            {
+                exportStatusNotificationText.gameObject.SetActive(false);
+                exportStatusNotificationText.text = "";
+            }
+        }
+    }
+}

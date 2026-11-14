@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be09fe6f209392b4aa1380e77af0d65e, type: 3}
+  m_Name: Item_LidahBuaya
+  m_EditorClassIdentifier: 
+  id: lidah_buaya
+  itemName: Lidah Buaya
+  category: 0
+  shortTagline: Penyejuk Kulit Kemerahan
+  icon: {fileID: 21300000, guid: e9544b82c334abc4aa5d0e5eb2db1ac0, type: 3}
+  prefabModel: {fileID: 5981238576258500049, guid: 599d17122e7a69f419921cbb02db2101, type: 3}
+  basicUsage: Menyejukkan permukaan kulit yang kemerahan dan terasa hangat karena
+    terpapar sinar matahari atau panas sangat ringan yang kulitnya tidak mengelupas.
+  limitationWarning: Tidak untuk luka terbuka berdarah! Jangan dioleskan pada luka
+    gores berdarah atau luka bakar yang melepuh dan mengelupas karena gel tanaman
+    mentah tidak steril dan bisa mengiritasi luka terbuka.
+  realWorldUsage: Kupas kulit daun lidah buaya yang sudah dicuci bersih, buang getah
+    kuningnya, lalu oleskan gel beningnya hanya pada permukaan kulit utuh yang kemerahan
+    karena panas ringan.
+  ageLevelText: Tanaman berdaging tebal berisi gel bening yang sejuk untuk kulit
+    kemerahan karena panas matahari, tetapi tidak boleh dioleskan ke luka lecet yang
+    terbuka dan berdarah.
+  sourceReference: 
+  verificationStatus: 0

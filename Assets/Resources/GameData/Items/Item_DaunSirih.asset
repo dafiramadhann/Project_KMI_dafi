@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be09fe6f209392b4aa1380e77af0d65e, type: 3}
+  m_Name: Item_DaunSirih
+  m_EditorClassIdentifier: 
+  id: daun_sirih
+  itemName: Daun Sirih
+  category: 0
+  shortTagline: Pelengkap Tradisional
+  icon: {fileID: 21300000, guid: 6350193a10c7c1148879b99e9e1911c3, type: 3}
+  prefabModel: {fileID: 8665377340531908239, guid: 564e916312d27504eae99dd27aad0aed, type: 3}
+  basicUsage: Tanaman obat tradisional yang air rebusannya sudah dingin dapat menjadi
+    pelengkap untuk menjaga kebersihan kulit luar, tetapi bukan pengganti mencuci
+    luka dengan air mengalir.
+  limitationWarning: Bukan pengganti langkah utama membilas luka dengan air bersih
+    mengalir. Jangan tempelkan tumbukan daun sirih mentah langsung ke dalam luka
+    terbuka karena berisiko membawa kotoran.
+  realWorldUsage: Di rumah, beberapa lembar daun sirih dicuci bersih lalu direbus
+    dan ditunggu sampai benar-benar dingin untuk membasuh kulit luar. Untuk luka
+    lecet baru di sekolah, selalu utamakan mencuci dengan air bersih mengalir terlebih
+    dahulu.
+  ageLevelText: Daun tanaman merambat tradisional yang dikenal membantu melawan kuman
+    ringan di kulit luar sebagai pelengkap setelah luka dibersihkan dengan air mengalir.
+  sourceReference: 
+  verificationStatus: 0
