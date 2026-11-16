@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace ARKlinikNusantara.Clinic
 {
+    using ARKlinikNusantara.Core;
     using ARKlinikNusantara.Data;
     using ARKlinikNusantara.Managers;
     using ARKlinikNusantara.UI;
@@ -143,7 +144,7 @@ namespace ARKlinikNusantara.Clinic
                     InventoryEncyclopediaManager.Instance.RecordTreatmentAction(
                         true,
                         selectedItem.ItemName,
-                        currentCase.Condition.ToString(),
+                        currentCase.Condition.ToDisplayName(),
                         ""
                     );
                 }
@@ -159,7 +160,7 @@ namespace ARKlinikNusantara.Clinic
                     InventoryEncyclopediaManager.Instance.RecordTreatmentAction(
                         true,
                         selectedItem.ItemName,
-                        currentCase.Condition.ToString(),
+                        currentCase.Condition.ToDisplayName(),
                         optionalFeedback
                     );
                 }
@@ -176,7 +177,7 @@ namespace ARKlinikNusantara.Clinic
                 InventoryEncyclopediaManager.Instance.RecordTreatmentAction(
                     false,
                     selectedItem.ItemName,
-                    currentCase.Condition.ToString(),
+                    currentCase.Condition.ToDisplayName(),
                     explanation
                 );
             }
@@ -201,7 +202,7 @@ namespace ARKlinikNusantara.Clinic
                 InventoryEncyclopediaManager.Instance.RecordTreatmentAction(
                     isCorrect,
                     actionDisplayName,
-                    currentCase.Condition.ToString(),
+                    currentCase.Condition.ToDisplayName(),
                     explanation
                 );
             }

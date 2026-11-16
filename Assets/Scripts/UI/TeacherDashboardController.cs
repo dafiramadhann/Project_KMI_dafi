@@ -8,6 +8,7 @@ using TMPro;
 
 namespace ARKlinikNusantara.UI
 {
+    using ARKlinikNusantara.Core;
     using ARKlinikNusantara.Managers;
     using ARKlinikNusantara.Storage;
 
@@ -182,32 +183,144 @@ namespace ARKlinikNusantara.UI
 
             if (!hasMistakes) return;
 
-            for (int i = 0; i < mistakes.Count; i++)
+            if (mistakeItemPrefab != null)
             {
-                var entry = mistakes[i];
-                if (entry == null) continue;
-
-                if (mistakeItemPrefab != null)
+                for (int i = 0; i < mistakes.Count; i++)
                 {
+                    var entry = mistakes[i];
+                    if (entry == null) continue;
+                    string readableCond = PatientConditionExtensions.ToReadableConditionName(entry.conditionName);
+                    string readableItem = ResolveReadableItemName(entry.itemName);
                     GameObject itemObj = Instantiate(mistakeItemPrefab, mistakesListContainer);
                     var textComp = itemObj.GetComponentInChildren<TextMeshProUGUI>();
                     if (textComp != null)
                     {
-                        textComp.text = $"• <b>{entry.itemName}</b> pada kondisi <i>{entry.conditionName}</i> ({entry.count}x)\n" +
-                                        $"  <color=#ff7777>Risiko:</color> {entry.riskExplanation}";
+                        textComp.fontSize = 22f;
+                        textComp.textWrappingMode = TextWrappingModes.Normal;
+                        textComp.overflowMode = TextOverflowModes.Overflow;
+                        textComp.text = $"• <b>{readableItem}</b> pada kasus <i>{readableCond}</i> ({entry.count}x)\n" +
+                                        $"  <color=#ff8888>Risiko:</color> {entry.riskExplanation}";
                     }
                 }
-                else
+            }
+            else
+            {
+                // Kelompokkan catatan kesalahan per kasus agar ringkas, mudah dibaca guru, dan tidak berulang
+                var grouped = new Dictionary<string, List<ActionMistakeEntry>>(StringComparer.OrdinalIgnoreCase);
+                var groupOrder = new List<string>();
+                for (int i = 0; i < mistakes.Count; i++)
                 {
-                    // Fallback pembuatan teks prosedural
-                    GameObject textObj = new GameObject($"MistakeItem_{i}", typeof(RectTransform), typeof(TextMeshProUGUI));
-                    textObj.transform.SetParent(mistakesListContainer, false);
-                    var textComp = textObj.GetComponent<TextMeshProUGUI>();
-                    textComp.fontSize = 17;
-                    textComp.text = $"• <b>{entry.itemName}</b> ({entry.conditionName}) - {entry.count}x\n" +
-                                    $"  <color=#ff8888>{entry.riskExplanation}</color>";
+                    var entry = mistakes[i];
+                    if (entry == null) continue;
+
+                    string readableCond = PatientConditionExtensions.ToReadableConditionName(entry.conditionName);
+                    if (!grouped.TryGetValue(readableCond, out var list))
+                    {
+                        list = new List<ActionMistakeEntry>();
+                        grouped[readableCond] = list;
+                        groupOrder.Add(readableCond);
+                    }
+                    list.Add(entry);
+                }
+
+                Sprite cardSprite = Resources.Load<Sprite>("UI/ui_panel_dark");
+
+                for (int g = 0; g < groupOrder.Count; g++)
+                {
+                    string caseLabel = groupOrder[g];
+                    var entries = grouped[caseLabel];
+                    int totalAttemptCount = 0;
+                    for (int k = 0; k < entries.Count; k++)
+                    {
+                        totalAttemptCount += Mathf.Max(1, entries[k].count);
+                    }
+
+                    GameObject groupCard = new GameObject($"MistakeCaseGroup_{g}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+                    groupCard.transform.SetParent(mistakesListContainer, false);
+
+                    var bg = groupCard.GetComponent<Image>();
+                    bg.color = new Color(0.14f, 0.19f, 0.30f, 0.92f);
+                    bg.raycastTarget = false;
+                    if (cardSprite != null)
+                    {
+                        bg.sprite = cardSprite;
+                        bg.type = Image.Type.Sliced;
+                    }
+
+                    var cardVlg = groupCard.GetComponent<VerticalLayoutGroup>();
+                    cardVlg.padding = new RectOffset(18, 18, 14, 14);
+                    cardVlg.spacing = 10f;
+                    cardVlg.childControlWidth = true;
+                    cardVlg.childControlHeight = true;
+                    cardVlg.childForceExpandWidth = true;
+                    cardVlg.childForceExpandHeight = false;
+
+                    var cardCsf = groupCard.GetComponent<ContentSizeFitter>();
+                    cardCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+                    cardCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+                    // Header kasus
+                    GameObject hdrObj = new GameObject("CaseGroupHeader", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    hdrObj.transform.SetParent(groupCard.transform, false);
+                    var hdrTmp = hdrObj.GetComponent<TextMeshProUGUI>();
+                    hdrTmp.fontSize = 26f;
+                    hdrTmp.fontStyle = FontStyles.Bold;
+                    hdrTmp.color = new Color(1.0f, 0.85f, 0.35f);
+                    hdrTmp.textWrappingMode = TextWrappingModes.Normal;
+                    hdrTmp.overflowMode = TextOverflowModes.Overflow;
+                    hdrTmp.raycastTarget = false;
+                    hdrTmp.text = $"Kasus {caseLabel}  •  {totalAttemptCount}x kesalahan ({entries.Count} jenis tindakan)";
+
+                    for (int k = 0; k < entries.Count; k++)
+                    {
+                        var entry = entries[k];
+                        string readableItem = ResolveReadableItemName(entry.itemName);
+
+                        GameObject rowObj = new GameObject($"MistakeRow_{k}", typeof(RectTransform), typeof(TextMeshProUGUI));
+                        rowObj.transform.SetParent(groupCard.transform, false);
+                        var rowTmp = rowObj.GetComponent<TextMeshProUGUI>();
+                        rowTmp.fontSize = 22f;
+                        rowTmp.lineSpacing = 6f;
+                        rowTmp.color = new Color(0.94f, 0.96f, 0.99f);
+                        rowTmp.textWrappingMode = TextWrappingModes.Normal;
+                        rowTmp.overflowMode = TextOverflowModes.Overflow;
+                        rowTmp.raycastTarget = false;
+                        rowTmp.text = $"• <b>{readableItem}</b> ({entry.count}x)\n" +
+                                      $"   <color=#ff9494>Alasan:</color> {entry.riskExplanation}";
+                    }
                 }
             }
+
+            if (mistakesListContainer is RectTransform listRt)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(listRt);
+            }
+        }
+
+        private string ResolveReadableItemName(string rawItemName)
+        {
+            if (string.IsNullOrWhiteSpace(rawItemName)) return "Tindakan Tidak Dikenal";
+
+            string trimmed = rawItemName.Trim();
+            if (trimmed == "aksi_istirahatkan") return "Aksi: Istirahatkan";
+            if (trimmed == "aksi_beri_minum_air") return "Aksi: Beri Minum Air";
+
+            var manager = InventoryEncyclopediaManager.Instance;
+            if (manager != null && manager.AllAvailableItems != null)
+            {
+                for (int i = 0; i < manager.AllAvailableItems.Count; i++)
+                {
+                    var item = manager.AllAvailableItems[i];
+                    if (item == null) continue;
+                    if (string.Equals(item.Id, trimmed, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(item.ItemName, trimmed, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return item.ItemName;
+                    }
+                }
+            }
+
+            return trimmed;
         }
 
         /// <summary>

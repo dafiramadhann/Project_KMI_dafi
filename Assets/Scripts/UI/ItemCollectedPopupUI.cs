@@ -66,7 +66,9 @@ namespace ARKlinikNusantara.UI
             {
                 popupRoot.transform.SetAsLastSibling();
                 popupRoot.SetActive(true);
-                var card = popupRoot.transform.Find("Card") ?? popupRoot.transform;
+                var card = popupRoot.transform.Find("SafeContent/Card") ??
+                           popupRoot.transform.Find("Card") ??
+                           popupRoot.transform;
                 card.localScale = Vector3.one * 0.90f;
                 if (Application.isPlaying && gameObject.activeInHierarchy)
                 {
@@ -83,7 +85,8 @@ namespace ARKlinikNusantara.UI
 
             if (itemIcon == null && popupRoot != null)
             {
-                itemIcon = popupRoot.transform.Find("Card/IconPlate/ItemIcon")?.GetComponent<Image>();
+                itemIcon = (popupRoot.transform.Find("SafeContent/Card/IconPlate/ItemIcon") ??
+                            popupRoot.transform.Find("Card/IconPlate/ItemIcon"))?.GetComponent<Image>();
             }
 
             if (itemIcon != null)

@@ -55,7 +55,8 @@ namespace ARKlinikNusantara.UI
         private void UpdateExploreItemCountLabel()
         {
             if (exploreButton == null) return;
-            var subtitleTransform = exploreButton.transform.Find("SubtitleText");
+            var subtitleTransform = exploreButton.transform.Find("TextColumn/SubtitleText") ??
+                                    exploreButton.transform.Find("SubtitleText");
             if (subtitleTransform == null) return;
 
             var subtitleTmp = subtitleTransform.GetComponent<TextMeshProUGUI>();

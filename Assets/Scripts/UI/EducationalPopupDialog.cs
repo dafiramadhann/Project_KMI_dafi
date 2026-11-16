@@ -71,7 +71,9 @@ namespace ARKlinikNusantara.UI
             var rootObj = dialogRoot != null ? dialogRoot : gameObject;
             rootObj.transform.SetAsLastSibling();
             rootObj.SetActive(true);
-            var card = rootObj.transform.Find("Card") ?? rootObj.transform;
+            var card = rootObj.transform.Find("SafeContent/Card") ??
+                       rootObj.transform.Find("Card") ??
+                       rootObj.transform;
             card.localScale = Vector3.one * 0.90f;
             if (Application.isPlaying && gameObject.activeInHierarchy)
             {

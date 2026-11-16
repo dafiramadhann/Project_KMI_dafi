@@ -110,7 +110,8 @@ namespace ARKlinikNusantara.AR
                 var canvas = GameObject.Find("App_Canvas");
                 if (canvas != null)
                 {
-                    var banner = canvas.transform.Find("Panel_ModePasien/PlacementInstructionBanner");
+                    var banner = canvas.transform.Find("Panel_ModePasien/SafeContent/PlacementInstructionBanner") ??
+                                 canvas.transform.Find("Panel_ModePasien/PlacementInstructionBanner");
                     if (banner != null) placementInstructionBanner = banner.gameObject;
                 }
             }

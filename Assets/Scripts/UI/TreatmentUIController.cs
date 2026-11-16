@@ -126,26 +126,22 @@ namespace ARKlinikNusantara.UI
 
             if (caseTitleText == null)
             {
-                caseTitleText = transform.Find("CaseTitleText")?.GetComponent<TextMeshProUGUI>() ??
-                                transform.Find("TopHeaderCard/CaseTitleText")?.GetComponent<TextMeshProUGUI>();
+                caseTitleText = (FindSafeChild("TopHeaderCard/CaseTitleText") ?? transform.Find("CaseTitleText"))?.GetComponent<TextMeshProUGUI>();
             }
 
             if (caseDescriptionText == null)
             {
-                caseDescriptionText = transform.Find("CaseDescText")?.GetComponent<TextMeshProUGUI>() ??
-                                      transform.Find("TopHeaderCard/CaseDescText")?.GetComponent<TextMeshProUGUI>();
+                caseDescriptionText = (FindSafeChild("TopHeaderCard/CaseDescText") ?? transform.Find("CaseDescText"))?.GetComponent<TextMeshProUGUI>();
             }
 
             if (progressStepText == null)
             {
-                progressStepText = transform.Find("ProgressStepText")?.GetComponent<TextMeshProUGUI>() ??
-                                   transform.Find("TopHeaderCard/ProgressStepText")?.GetComponent<TextMeshProUGUI>();
+                progressStepText = (FindSafeChild("TopHeaderCard/ProgressStepText") ?? transform.Find("ProgressStepText"))?.GetComponent<TextMeshProUGUI>();
             }
 
             if (backToMainMenuButton == null)
             {
-                backToMainMenuButton = transform.Find("Btn_KembaliMenu")?.GetComponent<Button>() ??
-                                       transform.Find("TopHeaderCard/Btn_KembaliMenu")?.GetComponent<Button>();
+                backToMainMenuButton = (FindSafeChild("TopHeaderCard/Btn_KembaliMenu") ?? transform.Find("Btn_KembaliMenu"))?.GetComponent<Button>();
             }
 
             if (backToMainMenuButton != null)
@@ -160,11 +156,13 @@ namespace ARKlinikNusantara.UI
                 feedbackDismissButton.onClick.AddListener(HideFeedbackModal);
             }
 
-            var btnToggle = transform.Find("DrawerContainer/DrawerHeader/Btn_ToggleDrawer")?.GetComponent<Button>();
-            if (btnToggle != null)
+            var btnToggle = (drawerContainer != null ? drawerContainer.transform.Find("DrawerHeader/Btn_ToggleDrawer") : null)
+                            ?? FindSafeChild("DrawerContainer/DrawerHeader/Btn_ToggleDrawer");
+            var btnToggleComp = btnToggle != null ? btnToggle.GetComponent<Button>() : null;
+            if (btnToggleComp != null)
             {
-                btnToggle.onClick.RemoveAllListeners();
-                btnToggle.onClick.AddListener(ToggleDrawerCollapsed);
+                btnToggleComp.onClick.RemoveAllListeners();
+                btnToggleComp.onClick.AddListener(ToggleDrawerCollapsed);
             }
 
             SetupBedRotationControls();
@@ -270,19 +268,26 @@ namespace ARKlinikNusantara.UI
             if (toggleText != null) toggleText.text = isDrawerCollapsed ? "BUKA" : "TUTUP";
         }
 
+        private Transform FindSafeChild(string relativePath)
+        {
+            return transform.Find(relativePath) ?? transform.Find($"SafeContent/{relativePath}");
+        }
+
+        private Transform FindModalCard(GameObject modalObj)
+        {
+            if (modalObj == null) return null;
+            return modalObj.transform.Find("SafeContent/Card") ?? modalObj.transform.Find("Card");
+        }
+
         /// <summary>
         /// Menautkan tombol kontrol rotasi kasur di sisi kanan layar (Pasti Berfungsi).
         /// </summary>
         public void SetupBedRotationControls()
         {
-            var btnRotL = transform.Find("BedRotationControls/Btn_PutarKiri")?.GetComponent<Button>() ??
-                          transform.Find("Btn_PutarKiri")?.GetComponent<Button>();
-            var btnRotR = transform.Find("BedRotationControls/Btn_PutarKanan")?.GetComponent<Button>() ??
-                          transform.Find("Btn_PutarKanan")?.GetComponent<Button>();
-            var btnReset = transform.Find("BedRotationControls/Btn_HadapKamera")?.GetComponent<Button>() ??
-                           transform.Find("Btn_HadapKamera")?.GetComponent<Button>();
-            var btnRelocate = transform.Find("BedRotationControls/Btn_PindahKasur")?.GetComponent<Button>() ??
-                              transform.Find("Btn_PindahKasur")?.GetComponent<Button>();
+            var btnRotL = (FindSafeChild("BedRotationControls/Btn_PutarKiri") ?? transform.Find("Btn_PutarKiri"))?.GetComponent<Button>();
+            var btnRotR = (FindSafeChild("BedRotationControls/Btn_PutarKanan") ?? transform.Find("Btn_PutarKanan"))?.GetComponent<Button>();
+            var btnReset = (FindSafeChild("BedRotationControls/Btn_HadapKamera") ?? transform.Find("Btn_HadapKamera"))?.GetComponent<Button>();
+            var btnRelocate = (FindSafeChild("BedRotationControls/Btn_PindahKasur") ?? transform.Find("Btn_PindahKasur"))?.GetComponent<Button>();
 
             if (btnRotL != null)
             {
@@ -308,15 +313,14 @@ namespace ARKlinikNusantara.UI
                 btnRelocate.onClick.AddListener(RelocateBed);
             }
 
-            var btnPutar = transform.Find("TopHeaderCard/Btn_PutarKasur")?.GetComponent<Button>() ??
-                           transform.Find("Btn_PutarKasur")?.GetComponent<Button>();
+            var btnPutar = (FindSafeChild("TopHeaderCard/Btn_PutarKasur") ?? transform.Find("Btn_PutarKasur"))?.GetComponent<Button>();
             if (btnPutar != null)
             {
                 btnPutar.onClick.RemoveAllListeners();
                 btnPutar.onClick.AddListener(() => RotateBed(45f));
             }
 
-            var btnRelocateTop = transform.Find("TopHeaderCard/Btn_PindahKasur")?.GetComponent<Button>();
+            var btnRelocateTop = FindSafeChild("TopHeaderCard/Btn_PindahKasur")?.GetComponent<Button>();
             if (btnRelocateTop != null)
             {
                 btnRelocateTop.onClick.RemoveAllListeners();
@@ -390,9 +394,13 @@ namespace ARKlinikNusantara.UI
         /// </summary>
         public void SetupFilterTabs()
         {
-            tabAllBtn = transform.Find("DrawerContainer/FilterTabs/Tab_All")?.GetComponent<Button>();
-            tabHerbalBtn = transform.Find("DrawerContainer/FilterTabs/Tab_Herbal")?.GetComponent<Button>();
-            tabP3KBtn = transform.Find("DrawerContainer/FilterTabs/Tab_P3K")?.GetComponent<Button>();
+            Transform tabsRoot = drawerContainer != null
+                ? drawerContainer.transform.Find("FilterTabs")
+                : FindSafeChild("DrawerContainer/FilterTabs");
+
+            tabAllBtn = tabsRoot != null ? tabsRoot.Find("Tab_All")?.GetComponent<Button>() : null;
+            tabHerbalBtn = tabsRoot != null ? tabsRoot.Find("Tab_Herbal")?.GetComponent<Button>() : null;
+            tabP3KBtn = tabsRoot != null ? tabsRoot.Find("Tab_P3K")?.GetComponent<Button>() : null;
 
             var allLoadedItems = Resources.LoadAll<ItemData>("GameData/Items");
             int totalCount = allLoadedItems != null && allLoadedItems.Length > 0 ? allLoadedItems.Length : 10;
@@ -413,7 +421,7 @@ namespace ARKlinikNusantara.UI
             EnsureTabButtonConfig(tabHerbalBtn, $"HERBAL ALAMI ({herbalCount})");
             EnsureTabButtonConfig(tabP3KBtn, $"P3K MEDIS ({p3kCount})");
 
-            var ftRt = transform.Find("DrawerContainer/FilterTabs")?.GetComponent<RectTransform>();
+            var ftRt = tabsRoot != null ? tabsRoot.GetComponent<RectTransform>() : null;
             if (ftRt != null)
             {
                 LayoutRebuilder.ForceRebuildLayoutImmediate(ftRt);
@@ -636,19 +644,20 @@ namespace ARKlinikNusantara.UI
             {
                 caseIntroModal.SetActive(true);
 
-                var titleTmp = introTitleText ?? caseIntroModal.transform.Find("Card/IntroTitle")?.GetComponent<TextMeshProUGUI>();
+                var introCard = FindModalCard(caseIntroModal);
+                var titleTmp = introTitleText ?? introCard?.Find("IntroTitle")?.GetComponent<TextMeshProUGUI>();
                 if (titleTmp != null) titleTmp.text = "PASIEN BARU DI RUANG UKS";
 
-                var nameTmp = introPatientNameText ?? caseIntroModal.transform.Find("Card/PatientNameBadge")?.GetComponent<TextMeshProUGUI>();
+                var nameTmp = introPatientNameText ?? introCard?.Find("PatientNameBadge")?.GetComponent<TextMeshProUGUI>();
                 if (nameTmp != null) nameTmp.text = $"<b>{patientCase.PatientName.ToUpper()}</b> (Siswa SD)";
 
-                var storyTmp = introStoryText ?? caseIntroModal.transform.Find("Card/IncidentStoryText")?.GetComponent<TextMeshProUGUI>();
+                var storyTmp = introStoryText ?? introCard?.Find("IncidentStoryText")?.GetComponent<TextMeshProUGUI>();
                 if (storyTmp != null) storyTmp.text = $"<b>Apa yang terjadi?</b>\n{patientCase.IncidentStory}";
 
-                var missionTmp = introMissionText ?? caseIntroModal.transform.Find("Card/MissionChecklistText")?.GetComponent<TextMeshProUGUI>();
+                var missionTmp = introMissionText ?? introCard?.Find("MissionChecklistText")?.GetComponent<TextMeshProUGUI>();
                 if (missionTmp != null) missionTmp.text = $"<b>Misi Dokter Cilik:</b>\n{patientCase.MissionChecklist}";
 
-                var avImg = introAvatarImage ?? caseIntroModal.transform.Find("Card/AvatarPlate/AvatarIcon")?.GetComponent<Image>();
+                var avImg = introAvatarImage ?? introCard?.Find("AvatarPlate/AvatarIcon")?.GetComponent<Image>();
                 if (avImg != null && !string.IsNullOrEmpty(patientCase.AvatarResourcePath))
                 {
                     var sp = Resources.Load<Sprite>(patientCase.AvatarResourcePath);
@@ -656,11 +665,11 @@ namespace ARKlinikNusantara.UI
                 }
 
                 // Wire tombol pemilih kasus cepat (Doni / Siti / Budi)
-                WireCaseSelectorButton("Card/CaseSwitcherRow/Btn_CaseDoni", Core.PatientCondition.LukaGores, patientCase.Condition);
-                WireCaseSelectorButton("Card/CaseSwitcherRow/Btn_CaseSiti", Core.PatientCondition.DemamRingan, patientCase.Condition);
-                WireCaseSelectorButton("Card/CaseSwitcherRow/Btn_CaseBudi", Core.PatientCondition.KeseleoRingan, patientCase.Condition);
+                WireCaseSelectorButton("CaseSwitcherRow/Btn_CaseDoni", Core.PatientCondition.LukaGores, patientCase.Condition);
+                WireCaseSelectorButton("CaseSwitcherRow/Btn_CaseSiti", Core.PatientCondition.DemamRingan, patientCase.Condition);
+                WireCaseSelectorButton("CaseSwitcherRow/Btn_CaseBudi", Core.PatientCondition.KeseleoRingan, patientCase.Condition);
 
-                var startBtn = introStartButton ?? caseIntroModal.transform.Find("Card/Btn_StartTreatment")?.GetComponent<Button>();
+                var startBtn = introStartButton ?? introCard?.Find("Btn_StartTreatment")?.GetComponent<Button>();
                 if (startBtn != null)
                 {
                     var btnText = startBtn.GetComponentInChildren<TextMeshProUGUI>();
@@ -681,7 +690,9 @@ namespace ARKlinikNusantara.UI
         private void WireCaseSelectorButton(string relativePath, Core.PatientCondition targetCond, Core.PatientCondition activeCond)
         {
             if (caseIntroModal == null) return;
-            var btn = caseIntroModal.transform.Find(relativePath)?.GetComponent<Button>();
+            var card = FindModalCard(caseIntroModal);
+            var btn = (card != null ? card.Find(relativePath) : null)?.GetComponent<Button>()
+                      ?? caseIntroModal.transform.Find($"Card/{relativePath}")?.GetComponent<Button>();
             if (btn == null) return;
 
             bool isSelected = targetCond == activeCond;
@@ -709,7 +720,7 @@ namespace ARKlinikNusantara.UI
         {
             if (interactiveGuideBanner == null)
             {
-                var banner = transform.Find("DrawerGuideBanner") ?? transform.Find("TopHeaderCard/DrawerGuideBanner");
+                var banner = FindSafeChild("DrawerGuideBanner") ?? FindSafeChild("TopHeaderCard/DrawerGuideBanner");
                 if (banner != null) interactiveGuideBanner = banner.gameObject;
             }
 
@@ -869,15 +880,13 @@ namespace ARKlinikNusantara.UI
         {
             if (drawerItemContainer == null)
             {
-                var grid = transform.Find("DrawerContainer/DrawerScrollView/DrawerGrid") ??
-                           transform.Find("DrawerContainer/DrawerGrid");
+                var drawerRoot = drawerContainer != null ? drawerContainer.transform : FindSafeChild("DrawerContainer");
+                var grid = drawerRoot != null
+                    ? (drawerRoot.Find("DrawerScrollView/DrawerGrid") ?? drawerRoot.Find("DrawerGrid"))
+                    : null;
                 if (grid != null) drawerItemContainer = grid;
-                else
-                {
-                    var drawer = transform.Find("DrawerContainer");
-                    if (drawer != null) drawerItemContainer = drawer;
-                    else return;
-                }
+                else if (drawerRoot != null) drawerItemContainer = drawerRoot;
+                else return;
             }
 
             // Bersihkan item tombol lama (nonaktifkan seketika agar GridLayoutGroup langsung bersih)

@@ -507,7 +507,9 @@ namespace ARKlinikNusantara.Managers
             if (caseCompletedModal != null)
             {
                 caseCompletedModal.SetActive(true);
-                var card = caseCompletedModal.transform.Find("Card") ?? caseCompletedModal.transform;
+                var card = caseCompletedModal.transform.Find("SafeContent/Card") ??
+                           caseCompletedModal.transform.Find("Card") ??
+                           caseCompletedModal.transform;
                 card.localScale = Vector3.one * 0.90f;
                 StartCoroutine(ARKlinikNusantara.Utilities.Ease.Tween(0.24f, t =>
                 {
@@ -515,7 +517,8 @@ namespace ARKlinikNusantara.Managers
                 }, ARKlinikNusantara.Utilities.Ease.OutBack, true));
 
                 // Perbarui catatan Di Dunia Nyata dari PatientCaseData
-                var noteText = caseCompletedModal.transform.Find("Card/CompletionNoteText")?.GetComponent<TextMeshProUGUI>();
+                var noteText = (card.Find("CompletionNoteText") ??
+                                caseCompletedModal.transform.Find("Card/CompletionNoteText"))?.GetComponent<TextMeshProUGUI>();
                 if (noteText == null) noteText = caseCompletedModal.GetComponentInChildren<TextMeshProUGUI>();
                 if (noteText != null && treatmentController != null && treatmentController.CurrentCase != null)
                 {

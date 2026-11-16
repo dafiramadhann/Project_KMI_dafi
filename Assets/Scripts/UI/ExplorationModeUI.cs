@@ -54,36 +54,41 @@ namespace ARKlinikNusantara.UI
             }
         }
 
+        private Transform FindSafeChild(string relativePath)
+        {
+            return transform.Find(relativePath) ?? transform.Find($"SafeContent/{relativePath}");
+        }
+
         private void WireButtons()
         {
             if (backToMainMenuButton == null)
             {
-                var btn = transform.Find("ExploreTopCard/Btn_KembaliMenu")?.GetComponent<Button>();
+                var btn = FindSafeChild("ExploreTopCard/Btn_KembaliMenu")?.GetComponent<Button>();
                 if (btn != null) backToMainMenuButton = btn;
             }
 
             if (rotateLeftButton == null)
             {
-                var btn = transform.Find("ExploreRotationControls/Btn_RotateLeft")?.GetComponent<Button>();
+                var btn = FindSafeChild("ExploreRotationControls/Btn_RotateLeft")?.GetComponent<Button>();
                 if (btn != null) rotateLeftButton = btn;
             }
 
             if (rotateRightButton == null)
             {
-                var btn = transform.Find("ExploreRotationControls/Btn_RotateRight")?.GetComponent<Button>();
+                var btn = FindSafeChild("ExploreRotationControls/Btn_RotateRight")?.GetComponent<Button>();
                 if (btn != null) rotateRightButton = btn;
             }
 
             if (faceTargetButton == null)
             {
-                var btn = transform.Find("ExploreRotationControls/Btn_FaceTarget")?.GetComponent<Button>();
+                var btn = FindSafeChild("ExploreRotationControls/Btn_FaceTarget")?.GetComponent<Button>();
                 if (btn != null) faceTargetButton = btn;
             }
 
             if (respawnItemsButton == null)
             {
-                var btn = transform.Find("ExploreTopCard/Btn_RespawnItems")?.GetComponent<Button>() ??
-                          transform.Find("ExploreRotationControls/Btn_RespawnItems")?.GetComponent<Button>();
+                var btn = FindSafeChild("ExploreTopCard/Btn_RespawnItems")?.GetComponent<Button>() ??
+                          FindSafeChild("ExploreRotationControls/Btn_RespawnItems")?.GetComponent<Button>();
                 if (btn != null) respawnItemsButton = btn;
             }
 
