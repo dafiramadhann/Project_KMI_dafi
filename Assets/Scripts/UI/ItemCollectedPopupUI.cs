@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -25,28 +26,49 @@ namespace ARKlinikNusantara.UI
         [Header("Tombol Tutup")]
         [SerializeField] private Button closeButton;
 
+        private bool isInitialized = false;
+        private Action onClosedCallback;
+
         private void Awake()
         {
-            if (closeButton != null)
-            {
-                closeButton.onClick.AddListener(Hide);
-            }
-
-            Hide();
+            EnsureInitialized();
         }
 
-        public void ShowPopup(ItemData item) => DisplayItem(item);
+        private void EnsureInitialized()
+        {
+            if (isInitialized) return;
+            isInitialized = true;
 
-        public void DisplayItem(ItemData item)
+            if (popupRoot == null)
+            {
+                popupRoot = gameObject;
+            }
+
+            if (closeButton != null)
+            {
+                closeButton.onClick.RemoveListener(Hide);
+                closeButton.onClick.AddListener(Hide);
+            }
+        }
+
+        public void ShowPopup(ItemData item, Action onClosed = null) => DisplayItem(item, onClosed);
+
+        public void DisplayItem(ItemData item) => DisplayItem(item, null);
+
+        public void DisplayItem(ItemData item, Action onClosed)
         {
             if (item == null) return;
 
+            EnsureInitialized();
+            onClosedCallback = onClosed;
+
             if (popupRoot != null)
             {
+                popupRoot.transform.SetAsLastSibling();
                 popupRoot.SetActive(true);
                 var card = popupRoot.transform.Find("Card") ?? popupRoot.transform;
                 card.localScale = Vector3.one * 0.90f;
-                if (gameObject.activeInHierarchy)
+                if (Application.isPlaying && gameObject.activeInHierarchy)
                 {
                     StartCoroutine(ARKlinikNusantara.Utilities.Ease.Tween(0.20f, t =>
                     {
@@ -87,7 +109,7 @@ namespace ARKlinikNusantara.UI
 
             if (limitationWarningText != null)
             {
-                limitationWarningText.text = $"<b>[PENTING] Kapan Harus ke Dokter / Puskesmas:</b>\n{item.LimitationWarning}";
+                limitationWarningText.text = $"<b>[PENTING] Kapan Tidak Cukup / Harus ke Dokter:</b>\n{item.LimitationWarning}";
             }
         }
 
@@ -95,7 +117,12 @@ namespace ARKlinikNusantara.UI
 
         public void Hide()
         {
+            EnsureInitialized();
             if (popupRoot != null) popupRoot.SetActive(false);
+
+            var cb = onClosedCallback;
+            onClosedCallback = null;
+            cb?.Invoke();
         }
     }
 }

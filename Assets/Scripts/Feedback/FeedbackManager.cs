@@ -139,7 +139,7 @@ namespace ARKlinikNusantara.Feedback
         /// <summary>
         /// Umpan balik peringatan lembut ("uh-oh") ketika tindakan pengobatan salah.
         /// </summary>
-        public void TriggerWrongAction(Vector3 patientHeadPosition, PatientExpressionType expression, string riskWarning, Action onContinue = null)
+        public void TriggerWrongAction(Vector3 patientHeadPosition, PatientExpressionType expression, string riskWarning, Action onContinue = null, bool showModal = true)
         {
             // 1. Suara peringatan lembut / kartun (tidak menakutkan bagi anak SD)
             if (AudioManager.Instance != null)
@@ -154,8 +154,8 @@ namespace ARKlinikNusantara.Feedback
             // 3. Floating emoji respon pasien di atas kepala
             SpawnFloatingEmoji(expressionSprite, patientHeadPosition + Vector3.up * 0.35f);
 
-            // 4. Pop-up dialog penjelasan risiko medis yang ramah anak
-            if (educationalDialog != null)
+            // 4. Pop-up dialog penjelasan risiko medis (hanya jika tidak ditangani oleh kartu maskot)
+            if (showModal && educationalDialog != null)
             {
                 educationalDialog.Show("Perhatian Medis!", riskWarning, expressionSprite, "Coba Lagi!", onContinue);
             }

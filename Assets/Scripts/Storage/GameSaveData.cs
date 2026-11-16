@@ -48,6 +48,7 @@ namespace ARKlinikNusantara.Storage
     [Serializable]
     public class GameSaveData
     {
+        public int saveSchemaVersion = 2;
         public List<string> discoveredItemIds = new List<string>();
         public SDGMetricsData metrics = new SDGMetricsData();
         public List<ActionMistakeEntry> loggedMistakes = new List<ActionMistakeEntry>();
@@ -56,6 +57,7 @@ namespace ARKlinikNusantara.Storage
 
         public GameSaveData()
         {
+            saveSchemaVersion = 2;
             discoveredItemIds = new List<string>();
             metrics = new SDGMetricsData();
             loggedMistakes = new List<ActionMistakeEntry>();

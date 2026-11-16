@@ -36,6 +36,7 @@ namespace ARKlinikNusantara.EditorScripts
             public bool StepAdvancedOrCompleted;
             public bool IsGenericFallback;
             public bool HasFalseSuccessText;
+            public bool HasDoubleWrongMessage;
             public string MascotMessage;
             public string GuideBannerText;
             public string DialogMessage;
@@ -209,14 +210,16 @@ namespace ARKlinikNusantara.EditorScripts
             int wrongCount = 0;
             int genericCount = 0;
             int falseSuccessCount = 0;
+            int doubleMsgCount = 0;
             foreach (var r in results)
             {
                 if (r.Outcome == "Salah") wrongCount++;
                 if (r.IsGenericFallback) genericCount++;
                 if (r.HasFalseSuccessText) falseSuccessCount++;
+                if (r.HasDoubleWrongMessage) doubleMsgCount++;
             }
 
-            Debug.Log($"[TreatmentFeedbackMatrixValidator] Total kombinasi diuji: {results.Count} | Salah: {wrongCount} | Fallback generik: {genericCount} | Pesan sukses salah: {falseSuccessCount} | Laporan: {reportPath}");
+            Debug.Log($"[TreatmentFeedbackMatrixValidator] Total kombinasi diuji: {results.Count} | Salah: {wrongCount} | Fallback generik: {genericCount} | Pesan sukses salah: {falseSuccessCount} | Pesan dobel: {doubleMsgCount} | Laporan: {reportPath}");
 
             if (showDialog)
             {
@@ -225,7 +228,8 @@ namespace ARKlinikNusantara.EditorScripts
                     $"Total uji: {results.Count}\n" +
                     $"Tindakan salah: {wrongCount}\n" +
                     $"Masih pakai teks generik: {genericCount}\n" +
-                    $"Pesan sukses keliru: {falseSuccessCount}\n\n" +
+                    $"Pesan sukses keliru: {falseSuccessCount}\n" +
+                    $"Pesan salah tampil dobel: {doubleMsgCount}\n\n" +
                     $"Hasil dicatat ke: Docs/FeedbackMatrix.md",
                     "OK"
                 );
@@ -291,6 +295,7 @@ namespace ARKlinikNusantara.EditorScripts
             }
 
             bool hasFalseSuccess = false;
+            bool hasDoubleWrong = false;
             if (outcome == "Salah")
             {
                 string combined = $"{mascotMsg} | {bannerText} | {dialogMsg}".ToLowerInvariant();
@@ -302,6 +307,16 @@ namespace ARKlinikNusantara.EditorScripts
                     applied)
                 {
                     hasFalseSuccess = true;
+                }
+
+                bool mascotShown = !string.IsNullOrWhiteSpace(mascotMsg);
+                bool bannerRepeatedWrong = !string.IsNullOrWhiteSpace(bannerText) &&
+                    ((!string.IsNullOrWhiteSpace(mascotMsg) && bannerText.Contains(mascotMsg)) ||
+                     bannerText.StartsWith("Kurang tepat:", StringComparison.OrdinalIgnoreCase));
+                bool dialogAlsoShown = !string.IsNullOrWhiteSpace(dialogMsg);
+                if (mascotShown && (bannerRepeatedWrong || dialogAlsoShown))
+                {
+                    hasDoubleWrong = true;
                 }
             }
 
@@ -317,6 +332,7 @@ namespace ARKlinikNusantara.EditorScripts
                 StepAdvancedOrCompleted = stepChanged,
                 IsGenericFallback = isGeneric,
                 HasFalseSuccessText = hasFalseSuccess,
+                HasDoubleWrongMessage = hasDoubleWrong,
                 MascotMessage = SanitizeCell(mascotMsg),
                 GuideBannerText = SanitizeCell(bannerText),
                 DialogMessage = SanitizeCell(dialogMsg)
@@ -334,6 +350,7 @@ namespace ARKlinikNusantara.EditorScripts
             int wrongCount = 0;
             int genericCount = 0;
             int falseSuccessCount = 0;
+            int doubleMsgCount = 0;
 
             foreach (var r in results)
             {
@@ -343,6 +360,7 @@ namespace ARKlinikNusantara.EditorScripts
 
                 if (r.IsGenericFallback) genericCount++;
                 if (r.HasFalseSuccessText) falseSuccessCount++;
+                if (r.HasDoubleWrongMessage) doubleMsgCount++;
             }
 
             var sb = new StringBuilder();
@@ -359,21 +377,23 @@ namespace ARKlinikNusantara.EditorScripts
             sb.AppendLine($"- Hasil Benar: **{correctCount}** | Opsional (Diterima): **{optionalCount}** | Salah: **{wrongCount}**");
             sb.AppendLine($"- Kombinasi Salah yang masih memakai fallback generik: **{genericCount}**");
             sb.AppendLine($"- Kombinasi Salah yang memunculkan pesan sukses keliru / memajukan langkah: **{falseSuccessCount}**");
+            sb.AppendLine($"- Kombinasi Salah yang tampil dobel (Maskot + Banner / Dialog): **{doubleMsgCount}**");
             sb.AppendLine();
             sb.AppendLine("## Detail Seluruh Kombinasi");
             sb.AppendLine();
-            sb.AppendLine("| Kasus | Langkah | Bahan / Aksi | Hasil | Fallback Generik? | Pesan Sukses Salah? | Teks Maskot / Dialog | Teks Banner Panduan |");
-            sb.AppendLine("| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |");
+            sb.AppendLine("| Kasus | Langkah | Bahan / Aksi | Hasil | Fallback Generik? | Pesan Sukses Salah? | Pesan Dobel? | Teks Maskot / Dialog | Teks Banner Panduan |");
+            sb.AppendLine("| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |");
 
             foreach (var r in results)
             {
                 string genericFlag = r.IsGenericFallback ? "YA" : "Tidak";
                 string falseSuccFlag = r.HasFalseSuccessText ? "YA" : "Tidak";
+                string doubleFlag = r.HasDoubleWrongMessage ? "YA" : "Tidak";
                 string primaryMsg = r.Outcome == "Salah"
                     ? r.MascotMessage
                     : (string.IsNullOrEmpty(r.DialogMessage) ? r.GuideBannerText : r.DialogMessage);
 
-                sb.AppendLine($"| {r.CaseName} | {r.StepLabel} | {r.InputName} (`{r.InputId}`) | {r.Outcome} | {genericFlag} | {falseSuccFlag} | {primaryMsg} | {r.GuideBannerText} |");
+                sb.AppendLine($"| {r.CaseName} | {r.StepLabel} | {r.InputName} (`{r.InputId}`) | {r.Outcome} | {genericFlag} | {falseSuccFlag} | {doubleFlag} | {primaryMsg} | {r.GuideBannerText} |");
             }
 
             File.WriteAllText(fullPath, sb.ToString(), new UTF8Encoding(false));

@@ -34,10 +34,18 @@ namespace ARKlinikNusantara.UI
         [SerializeField] private TextMeshProUGUI continueButtonText;
 
         private Action onContinueCallback;
-        private bool isShowingFromCall = false;
+        private bool isInitialized = false;
 
         private void Awake()
         {
+            EnsureInitialized();
+        }
+
+        private void EnsureInitialized()
+        {
+            if (isInitialized) return;
+            isInitialized = true;
+
             if (dialogRoot == null)
             {
                 dialogRoot = gameObject;
@@ -50,24 +58,19 @@ namespace ARKlinikNusantara.UI
 
             if (continueButton != null)
             {
-                continueButton.onClick.RemoveAllListeners();
+                continueButton.onClick.RemoveListener(OnContinueClicked);
                 continueButton.onClick.AddListener(OnContinueClicked);
-            }
-
-            if (!isShowingFromCall)
-            {
-                Hide();
             }
         }
 
         public void Show(string title, string message, Sprite iconSprite = null, string buttonLabel = "Lanjut!", Action onContinue = null)
         {
+            EnsureInitialized();
             onContinueCallback = onContinue;
 
             var rootObj = dialogRoot != null ? dialogRoot : gameObject;
-            isShowingFromCall = true;
+            rootObj.transform.SetAsLastSibling();
             rootObj.SetActive(true);
-            isShowingFromCall = false;
             var card = rootObj.transform.Find("Card") ?? rootObj.transform;
             card.localScale = Vector3.one * 0.90f;
             if (Application.isPlaying && gameObject.activeInHierarchy)

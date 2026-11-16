@@ -367,11 +367,6 @@ namespace ARKlinikNusantara.Managers
             if (currentState == GameFlowState.ExplorationMode)
             {
                 UpdateExplorationCounterUI();
-
-                if (MascotGuideManager.Instance != null)
-                {
-                    MascotGuideManager.Instance.TriggerItemDiscoveredGuidance(item);
-                }
             }
         }
 

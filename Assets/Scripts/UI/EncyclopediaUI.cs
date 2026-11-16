@@ -40,23 +40,39 @@ namespace ARKlinikNusantara.UI
         [SerializeField] private TextMeshProUGUI detailRealWorldUsageText;
         [SerializeField] private Button closeDetailButton;
 
+        private bool isInitialized = false;
+
         private void Awake()
         {
+            EnsureInitialized();
+        }
+
+        private void EnsureInitialized()
+        {
+            if (isInitialized) return;
+            isInitialized = true;
+
+            if (panelRoot == null)
+            {
+                panelRoot = gameObject;
+            }
+
             if (closeButton != null)
             {
+                closeButton.onClick.RemoveListener(Hide);
                 closeButton.onClick.AddListener(Hide);
             }
 
             if (closeDetailButton != null)
             {
+                closeDetailButton.onClick.RemoveListener(CloseDetail);
                 closeDetailButton.onClick.AddListener(CloseDetail);
             }
-
-            CloseDetail();
         }
 
         public void Show()
         {
+            EnsureInitialized();
             if (panelRoot != null) panelRoot.SetActive(true);
             CloseDetail();
             PopulateGrid();
@@ -64,6 +80,7 @@ namespace ARKlinikNusantara.UI
 
         public void Hide()
         {
+            EnsureInitialized();
             if (panelRoot != null) panelRoot.SetActive(false);
             CloseDetail();
         }

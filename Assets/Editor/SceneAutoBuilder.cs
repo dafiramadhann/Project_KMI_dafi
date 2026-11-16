@@ -1819,6 +1819,11 @@ namespace ARKlinikNusantara.EditorScripts
 
             // Jalankan auto-wire sekarang juga agar siap dimainkan seketika
             flowMgr.AutoFindAndWireComponents();
+
+            // Pastikan seluruh modal pop-up selalu berada di atas overlay maskot
+            itemCollectedModal.transform.SetAsLastSibling();
+            mistakeModal.transform.SetAsLastSibling();
+            caseCompletedModal.transform.SetAsLastSibling();
         }
 
         #region Helper Creators

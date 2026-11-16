@@ -189,14 +189,18 @@ namespace ARKlinikNusantara.AR
                 InventoryEncyclopediaManager.Instance.DiscoverItem(item);
             }
 
-            // 3. Tampilkan modal pop-up info detail bahan edukasi
+            // 3. Tampilkan modal pop-up info detail bahan edukasi; maskot menunggu sampai kartu ditutup
             if (itemInfoPopup != null)
             {
-                itemInfoPopup.DisplayItem(item);
+                itemInfoPopup.DisplayItem(item, () =>
+                {
+                    if (MascotGuideManager.Instance != null)
+                    {
+                        MascotGuideManager.Instance.TriggerItemDiscoveredGuidance(item);
+                    }
+                });
             }
-
-            // 4. Panduan maskot sapaan
-            if (MascotGuideManager.Instance != null)
+            else if (MascotGuideManager.Instance != null)
             {
                 MascotGuideManager.Instance.TriggerItemDiscoveredGuidance(item);
             }

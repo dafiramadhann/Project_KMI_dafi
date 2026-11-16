@@ -46,33 +46,48 @@ namespace ARKlinikNusantara.UI
         [SerializeField] private Button confirmResetButton;
         [SerializeField] private Button cancelResetButton;
 
+        private bool isInitialized = false;
+
         private void Awake()
         {
+            EnsureInitialized();
+        }
+
+        private void EnsureInitialized()
+        {
+            if (isInitialized) return;
+            isInitialized = true;
+
+            if (panelRoot == null) panelRoot = gameObject;
+
             if (closeButton != null)
             {
+                closeButton.onClick.RemoveListener(Hide);
                 closeButton.onClick.AddListener(Hide);
             }
 
             if (resetSessionButton != null)
             {
+                resetSessionButton.onClick.RemoveListener(OpenResetConfirmModal);
                 resetSessionButton.onClick.AddListener(OpenResetConfirmModal);
             }
 
             if (confirmResetButton != null)
             {
+                confirmResetButton.onClick.RemoveListener(ExecuteResetProgress);
                 confirmResetButton.onClick.AddListener(ExecuteResetProgress);
             }
 
             if (cancelResetButton != null)
             {
+                cancelResetButton.onClick.RemoveListener(CloseResetConfirmModal);
                 cancelResetButton.onClick.AddListener(CloseResetConfirmModal);
             }
-
-            CloseResetConfirmModal();
         }
 
         public void Show()
         {
+            EnsureInitialized();
             if (panelRoot != null) panelRoot.SetActive(true);
             CloseResetConfirmModal();
             RefreshReport();
@@ -80,6 +95,7 @@ namespace ARKlinikNusantara.UI
 
         public void Hide()
         {
+            EnsureInitialized();
             if (panelRoot != null) panelRoot.SetActive(false);
             CloseResetConfirmModal();
         }

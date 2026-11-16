@@ -45,14 +45,27 @@ namespace ARKlinikNusantara.Managers
         public SDGMetricsData Metrics => activeSaveData?.metrics ?? new SDGMetricsData();
         public IReadOnlyList<ItemData> AllAvailableItems => allAvailableItems;
         public IReadOnlyList<ActionMistakeEntry> LoggedMistakes => activeSaveData?.loggedMistakes ?? new List<ActionMistakeEntry>();
+        public float CurrentSessionPlayTimeSeconds => currentSessionPlayTimeSeconds;
         public float TotalPlayTimeSeconds => activeSaveData != null ? activeSaveData.totalPlayTimeSeconds + sessionTimer : sessionTimer;
         #endregion
 
+        private float currentSessionPlayTimeSeconds = 0f;
         private float sessionTimer = 0f;
 
         private void Update()
         {
-            sessionTimer += Time.unscaledDeltaTime;
+            // Hitung waktu hanya saat bermain aktif di Mode Cari Bahan / Mode Klinik dan aplikasi fokus (bukan idle menu/jeda)
+            if (!Application.isFocused || Time.timeScale <= 0f) return;
+
+            var flow = GameFlowManager.Instance;
+            if (flow == null) return;
+
+            if (flow.CurrentState == GameFlowState.ExplorationMode || flow.CurrentState == GameFlowState.ClinicMode)
+            {
+                float dt = Mathf.Min(Time.unscaledDeltaTime, 0.25f);
+                currentSessionPlayTimeSeconds += dt;
+                sessionTimer += dt;
+            }
         }
 
         private void Awake()
@@ -108,6 +121,13 @@ namespace ARKlinikNusantara.Managers
             activeSaveData = storageService.Load();
             discoveredItemSet.Clear();
 
+            // Migrasi skema lama agar akumulasi waktu idle antar-sesi lama tidak terbawa
+            if (activeSaveData.saveSchemaVersion < 2)
+            {
+                activeSaveData.totalPlayTimeSeconds = 0f;
+                activeSaveData.saveSchemaVersion = 2;
+            }
+
             if (activeSaveData.discoveredItemIds != null)
             {
                 foreach (var id in activeSaveData.discoveredItemIds)
@@ -141,6 +161,7 @@ namespace ARKlinikNusantara.Managers
             storageService.DeleteSave();
             activeSaveData = new GameSaveData();
             discoveredItemSet.Clear();
+            currentSessionPlayTimeSeconds = 0f;
             sessionTimer = 0f;
             SaveData();
             Debug.Log("[InventoryManager] Seluruh progres pemain berhasil di-reset.");

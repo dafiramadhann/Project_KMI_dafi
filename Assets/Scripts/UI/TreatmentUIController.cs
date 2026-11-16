@@ -776,18 +776,14 @@ namespace ARKlinikNusantara.UI
             UpdateDrawerSelectedCardHighlight(null);
         }
 
-        public void OnWrongItemRejected(ItemData wrongItem, string specificExplanation = null)
+        public void OnWrongItemRejected(ItemData wrongItem, string activeStepGuidePrompt = null)
         {
             activeSelectedItem = null;
             UpdateDrawerSelectedCardHighlight(null);
 
-            if (!string.IsNullOrWhiteSpace(specificExplanation))
+            if (!string.IsNullOrWhiteSpace(activeStepGuidePrompt))
             {
-                ShowInteractiveGuide($"Kurang tepat: {specificExplanation}");
-            }
-            else if (wrongItem != null)
-            {
-                ShowInteractiveGuide($"<b>{wrongItem.ItemName}</b> belum tepat untuk langkah ini. Yuk coba pilih bahan lain!");
+                ShowInteractiveGuide(activeStepGuidePrompt);
             }
         }
 

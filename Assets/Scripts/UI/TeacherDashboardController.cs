@@ -50,20 +50,50 @@ namespace ARKlinikNusantara.UI
         [SerializeField] private Button confirmResetButton;
         [SerializeField] private Button cancelResetButton;
 
+        private bool isInitialized = false;
+
         private void Awake()
         {
-            if (closeButton != null) closeButton.onClick.AddListener(Hide);
-            if (exportReportButton != null) exportReportButton.onClick.AddListener(ExportSessionReport);
-            if (resetClassHistoryButton != null) resetClassHistoryButton.onClick.AddListener(OpenResetConfirmModal);
-            if (confirmResetButton != null) confirmResetButton.onClick.AddListener(ExecuteResetClassHistory);
-            if (cancelResetButton != null) cancelResetButton.onClick.AddListener(CloseResetConfirmModal);
+            EnsureInitialized();
+        }
 
-            CloseResetConfirmModal();
-            ClearNotification();
+        private void EnsureInitialized()
+        {
+            if (isInitialized) return;
+            isInitialized = true;
+
+            if (dashboardPanelRoot == null) dashboardPanelRoot = gameObject;
+
+            if (closeButton != null)
+            {
+                closeButton.onClick.RemoveListener(Hide);
+                closeButton.onClick.AddListener(Hide);
+            }
+            if (exportReportButton != null)
+            {
+                exportReportButton.onClick.RemoveListener(ExportSessionReport);
+                exportReportButton.onClick.AddListener(ExportSessionReport);
+            }
+            if (resetClassHistoryButton != null)
+            {
+                resetClassHistoryButton.onClick.RemoveListener(OpenResetConfirmModal);
+                resetClassHistoryButton.onClick.AddListener(OpenResetConfirmModal);
+            }
+            if (confirmResetButton != null)
+            {
+                confirmResetButton.onClick.RemoveListener(ExecuteResetClassHistory);
+                confirmResetButton.onClick.AddListener(ExecuteResetClassHistory);
+            }
+            if (cancelResetButton != null)
+            {
+                cancelResetButton.onClick.RemoveListener(CloseResetConfirmModal);
+                cancelResetButton.onClick.AddListener(CloseResetConfirmModal);
+            }
         }
 
         public void Show()
         {
+            EnsureInitialized();
             if (dashboardPanelRoot != null) dashboardPanelRoot.SetActive(true);
             ClearNotification();
             CloseResetConfirmModal();
@@ -72,6 +102,7 @@ namespace ARKlinikNusantara.UI
 
         public void Hide()
         {
+            EnsureInitialized();
             if (dashboardPanelRoot != null) dashboardPanelRoot.SetActive(false);
             CloseResetConfirmModal();
         }
@@ -84,13 +115,13 @@ namespace ARKlinikNusantara.UI
             var manager = InventoryEncyclopediaManager.Instance;
             if (manager == null) return;
 
-            // 1. Total Waktu Bermain
-            float totalSec = manager.TotalPlayTimeSeconds;
+            // 1. Waktu Bermain Aktif Sesi Ini (tidak menghitung idle menu atau akumulasi sesi lama)
+            float totalSec = manager.CurrentSessionPlayTimeSeconds;
             int minutes = Mathf.FloorToInt(totalSec / 60f);
             int seconds = Mathf.FloorToInt(totalSec % 60f);
             if (totalPlayTimeText != null)
             {
-                totalPlayTimeText.text = $"Total Waktu Bermain: {minutes:D2} menit {seconds:D2} detik";
+                totalPlayTimeText.text = $"Total Waktu Bermain (Sesi Ini): {minutes:D2} menit {seconds:D2} detik";
             }
 
             // 2. Metrik SDG 4 (Pendidikan Berkualitas)
@@ -193,7 +224,7 @@ namespace ARKlinikNusantara.UI
                 ? studentOrClassInputField.text.Trim()
                 : "Siswa_Umum";
 
-            float totalSec = manager.TotalPlayTimeSeconds;
+            float totalSec = manager.CurrentSessionPlayTimeSeconds;
             int minutes = Mathf.FloorToInt(totalSec / 60f);
             int seconds = Mathf.FloorToInt(totalSec % 60f);
             string formattedTime = $"{minutes:D2}m {seconds:D2}s";

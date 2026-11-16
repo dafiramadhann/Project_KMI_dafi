@@ -325,22 +325,25 @@ namespace ARKlinikNusantara.Clinic
             Vector3 headPos = currentPatientObject != null ? currentPatientObject.transform.position + Vector3.up * 0.4f : Vector3.zero;
             ARKlinikNusantara.Feedback.PatientExpressionType expr = GetExpressionForCondition();
 
+            bool hasMascot = ARKlinikNusantara.Mascot.MascotGuideManager.Instance != null;
+
             if (ARKlinikNusantara.Feedback.FeedbackManager.Instance != null)
             {
-                ARKlinikNusantara.Feedback.FeedbackManager.Instance.TriggerWrongAction(headPos, expr, explanation);
+                ARKlinikNusantara.Feedback.FeedbackManager.Instance.TriggerWrongAction(headPos, expr, explanation, null, !hasMascot);
             }
-            else if (uiController != null)
+            else if (!hasMascot && uiController != null)
             {
                 uiController.ShowFeedbackModal(false, "Peringatan Medis!", explanation, false);
             }
 
+            // Banner bawah tetap menampilkan petunjuk langkah aktif agar pesan salah hanya tampil sekali di kartu maskot
             if (uiController != null)
             {
-                uiController.OnWrongItemRejected(wrongItem, explanation);
+                uiController.OnWrongItemRejected(wrongItem, currentCase.GetGuidePromptForStep(currentStepIndex));
             }
 
             // Panduan edukatif maskot ramah anak saat salah menangani menggunakan penjelasan spesifik dari data
-            if (ARKlinikNusantara.Mascot.MascotGuideManager.Instance != null)
+            if (hasMascot)
             {
                 ARKlinikNusantara.Mascot.MascotGuideManager.Instance.TriggerMedicalMistakeGuidance(wrongItem, currentCase.Condition, explanation);
             }
