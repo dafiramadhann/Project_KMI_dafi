@@ -45,6 +45,9 @@ namespace ARKlinikNusantara.Mascot
         private Action onNextCallback;
         private bool isTyping = false;
 
+        private readonly Vector3[] tempCorners = new Vector3[4];
+        private GameObject[] cachedBottomObstacles;
+
         private void Awake()
         {
             if (nextButton != null)
@@ -62,6 +65,111 @@ namespace ARKlinikNusantara.Mascot
                 narrationAudioSource = gameObject.AddComponent<AudioSource>();
                 narrationAudioSource.playOnAwake = false;
             }
+        }
+
+        private void OnEnable()
+        {
+            UpdateBubblePositionAboveBottomHud(true);
+        }
+
+        private void LateUpdate()
+        {
+            if (speechBubbleRoot != null && speechBubbleRoot.activeInHierarchy)
+            {
+                UpdateBubblePositionAboveBottomHud(false);
+            }
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            if (gameObject.activeInHierarchy)
+            {
+                UpdateBubblePositionAboveBottomHud(true);
+            }
+        }
+
+        /// <summary>
+        /// Menempatkan kartu maskot tepat di atas banner panduan / laci obat yang sedang aktif
+        /// agar kartu maskot tidak pernah menutupi banner panduan atau kotak obat di rasio layar mana pun.
+        /// </summary>
+        public void UpdateBubblePositionAboveBottomHud(bool rebuildBubbleLayout = true)
+        {
+            if (speechBubbleRoot == null) return;
+            var bubbleRt = speechBubbleRoot.GetComponent<RectTransform>();
+            var parentRt = bubbleRt != null ? bubbleRt.parent as RectTransform : null;
+            if (bubbleRt == null || parentRt == null) return;
+
+            if (rebuildBubbleLayout)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(bubbleRt);
+            }
+
+            EnsureBottomObstacleCache();
+
+            float highestTopLocalY = parentRt.rect.yMin + 14f;
+            if (cachedBottomObstacles != null)
+            {
+                for (int i = 0; i < cachedBottomObstacles.Length; i++)
+                {
+                    var obs = cachedBottomObstacles[i];
+                    if (obs == null || !obs.activeInHierarchy) continue;
+
+                    var obsRt = obs.GetComponent<RectTransform>();
+                    if (obsRt == null) continue;
+
+                    obsRt.GetWorldCorners(tempCorners);
+                    // corners[1] = top-left, corners[2] = top-right
+                    Vector3 localTop = parentRt.InverseTransformPoint(tempCorners[1]);
+                    if (localTop.y > highestTopLocalY)
+                    {
+                        highestTopLocalY = localTop.y;
+                    }
+                }
+            }
+
+            // Konversi batas bawah bubble relatif terhadap anchoredPosition (pivot y = 0, anchor y = 0)
+            float desiredAnchoredY = (highestTopLocalY - parentRt.rect.yMin) + 12f;
+            float maxY = Mathf.Max(14f, parentRt.rect.height - bubbleRt.rect.height - 16f);
+            desiredAnchoredY = Mathf.Clamp(desiredAnchoredY, 14f, maxY);
+
+            var pos = bubbleRt.anchoredPosition;
+            if (!Mathf.Approximately(pos.y, desiredAnchoredY))
+            {
+                bubbleRt.anchoredPosition = new Vector2(pos.x, desiredAnchoredY);
+            }
+        }
+
+        private void EnsureBottomObstacleCache()
+        {
+            if (cachedBottomObstacles != null) return;
+
+            var list = new System.Collections.Generic.List<GameObject>(4);
+            string[] obstacleNames =
+            {
+                "DrawerGuideBanner",
+                "DrawerContainer",
+                "ExploreRotationControls",
+                "ExploreHintCard"
+            };
+
+            var rootSearch = transform.root;
+            if (rootSearch != null)
+            {
+                var allTransforms = rootSearch.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < allTransforms.Length; i++)
+                {
+                    var tr = allTransforms[i];
+                    for (int n = 0; n < obstacleNames.Length; n++)
+                    {
+                        if (tr.name == obstacleNames[n])
+                        {
+                            list.Add(tr.gameObject);
+                            break;
+                        }
+                    }
+                }
+            }
+            cachedBottomObstacles = list.ToArray();
         }
 
         public void DisplayMessage(
@@ -106,6 +214,8 @@ namespace ARKlinikNusantara.Mascot
             {
                 nextButtonText.text = buttonLabel;
             }
+
+            UpdateBubblePositionAboveBottomHud(true);
         }
 
         private void UpdateMascotSprite(MascotExpression expression)

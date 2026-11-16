@@ -89,31 +89,31 @@ namespace ARKlinikNusantara.UI
             // Auto-wiring referensi panel sub-mode
             if (drawerContainer == null)
             {
-                var drawer = transform.Find("DrawerContainer");
+                var drawer = FindSafeChild("DrawerContainer");
                 if (drawer != null) drawerContainer = drawer.gameObject;
             }
 
             if (bedRotationControls == null)
             {
-                var bed = transform.Find("BedRotationControls");
+                var bed = FindSafeChild("BedRotationControls");
                 if (bed != null) bedRotationControls = bed.gameObject;
             }
 
             if (placementBanner == null)
             {
-                var pb = transform.Find("PlacementInstructionBanner");
+                var pb = FindSafeChild("PlacementInstructionBanner");
                 if (pb != null) placementBanner = pb.gameObject;
             }
 
             if (interactiveGuideBanner == null)
             {
-                var banner = transform.Find("DrawerGuideBanner") ?? transform.parent?.Find("DrawerGuideBanner");
+                var banner = FindSafeChild("DrawerGuideBanner") ?? FindSafeChild("TopHeaderCard/DrawerGuideBanner") ?? transform.parent?.Find("DrawerGuideBanner");
                 if (banner != null) interactiveGuideBanner = banner.gameObject;
             }
 
             if (caseIntroModal == null)
             {
-                var modal = transform.Find("Modal_CaseStoryIntro") ?? transform.parent?.Find("Modal_CaseStoryIntro");
+                var modal = FindSafeChild("Modal_CaseStoryIntro") ?? transform.parent?.Find("Modal_CaseStoryIntro");
                 if (modal != null) caseIntroModal = modal.gameObject;
             }
 
@@ -126,7 +126,9 @@ namespace ARKlinikNusantara.UI
 
             if (caseTitleText == null)
             {
-                caseTitleText = (FindSafeChild("TopHeaderCard/CaseTitleText") ?? transform.Find("CaseTitleText"))?.GetComponent<TextMeshProUGUI>();
+                caseTitleText = (FindSafeChild("TopHeaderCard/HeaderTopRow/CaseTitleText")
+                                 ?? FindSafeChild("TopHeaderCard/CaseTitleText")
+                                 ?? transform.Find("CaseTitleText"))?.GetComponent<TextMeshProUGUI>();
             }
 
             if (caseDescriptionText == null)
@@ -141,7 +143,9 @@ namespace ARKlinikNusantara.UI
 
             if (backToMainMenuButton == null)
             {
-                backToMainMenuButton = (FindSafeChild("TopHeaderCard/Btn_KembaliMenu") ?? transform.Find("Btn_KembaliMenu"))?.GetComponent<Button>();
+                backToMainMenuButton = (FindSafeChild("TopHeaderCard/HeaderTopRow/HeaderButtonsRow/Btn_KembaliMenu")
+                                        ?? FindSafeChild("TopHeaderCard/Btn_KembaliMenu")
+                                        ?? transform.Find("Btn_KembaliMenu"))?.GetComponent<Button>();
             }
 
             if (backToMainMenuButton != null)
@@ -178,13 +182,23 @@ namespace ARKlinikNusantara.UI
         {
             SetupFilterTabs();
             SetupBedRotationControls();
+            UpdateClinicResponsiveLayout();
             StartCoroutine(RefreshLayoutNextFrame());
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            if (gameObject.activeInHierarchy)
+            {
+                UpdateClinicResponsiveLayout();
+            }
         }
 
         private System.Collections.IEnumerator RefreshLayoutNextFrame()
         {
             yield return null;
             RefreshFilterTabsLayout();
+            UpdateClinicResponsiveLayout();
         }
 
         public void RefreshFilterTabsLayout()
@@ -238,6 +252,7 @@ namespace ARKlinikNusantara.UI
             }
             if (placementBanner != null) placementBanner.SetActive(inPlacementMode);
             if (interactiveGuideBanner != null) interactiveGuideBanner.SetActive(!inPlacementMode);
+            UpdateClinicResponsiveLayout();
         }
 
         /// <summary>
@@ -247,11 +262,7 @@ namespace ARKlinikNusantara.UI
         {
             if (drawerContainer == null) return;
             isDrawerCollapsed = !isDrawerCollapsed;
-            var rt = drawerContainer.GetComponent<RectTransform>();
-            if (rt != null)
-            {
-                rt.sizeDelta = new Vector2(0f, isDrawerCollapsed ? 52f : 430f);
-            }
+
             var scroll = drawerContainer.transform.Find("DrawerScrollView");
             if (scroll != null) scroll.gameObject.SetActive(!isDrawerCollapsed);
             var tabs = drawerContainer.transform.Find("FilterTabs");
@@ -263,9 +274,120 @@ namespace ARKlinikNusantara.UI
                     RefreshFilterTabsLayout();
                 }
             }
+
+            UpdateDrawerToggleButtonLabel();
+            UpdateClinicResponsiveLayout();
+        }
+
+        private void UpdateDrawerToggleButtonLabel()
+        {
+            if (drawerContainer == null) return;
             var toggleBtn = drawerContainer.transform.Find("DrawerHeader/Btn_ToggleDrawer");
             var toggleText = toggleBtn != null ? toggleBtn.GetComponentInChildren<TextMeshProUGUI>() : null;
-            if (toggleText != null) toggleText.text = isDrawerCollapsed ? "BUKA" : "TUTUP";
+            if (toggleText != null)
+            {
+                toggleText.text = isDrawerCollapsed ? "BUKA LACI" : "TUTUP LACI";
+            }
+        }
+
+        /// <summary>
+        /// Menyelaraskan tinggi TopHeaderCard, tinggi laci obat (total <= 55% tinggi SafeContent),
+        /// posisi DrawerGuideBanner tepat di atas laci, dan lebar 2 kolom kartu agar pas di semua rasio layar.
+        /// </summary>
+        public void UpdateClinicResponsiveLayout()
+        {
+            var safeRt = FindSafeChild("TopHeaderCard")?.parent as RectTransform
+                         ?? (transform.Find("SafeContent") as RectTransform)
+                         ?? (transform as RectTransform);
+
+            if (safeRt == null) return;
+
+            Canvas.ForceUpdateCanvases();
+
+            float safeW = safeRt.rect.width;
+            float safeH = safeRt.rect.height;
+            if (safeW <= 50f || safeH <= 50f)
+            {
+                safeW = 1080f;
+                safeH = 1920f;
+            }
+
+            // 1. Rebuild TopHeaderCard agar tinggi mengikuti wrap keluhan & tanda vital aktual
+            var headerRt = FindSafeChild("TopHeaderCard") as RectTransform;
+            float headerH = 230f;
+            if (headerRt != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(headerRt);
+                headerH = Mathf.Max(140f, headerRt.rect.height);
+            }
+
+            // 2. Hitung tinggi laci terbuka agar TopHeaderCard + DrawerContainer <= 55% tinggi layar aman
+            float maxCombinedBudget = safeH * 0.55f;
+            float targetOpenDrawerH = Mathf.Clamp(safeH * 0.23f, 285f, 385f);
+            float budgetRemainingForDrawer = Mathf.Max(215f, maxCombinedBudget - headerH - 8f);
+            float drawerOpenH = Mathf.Min(targetOpenDrawerH, budgetRemainingForDrawer);
+            float currentDrawerH = isDrawerCollapsed ? 58f : drawerOpenH;
+
+            if (drawerContainer != null)
+            {
+                var drawerRt = drawerContainer.GetComponent<RectTransform>();
+                if (drawerRt != null)
+                {
+                    drawerRt.sizeDelta = new Vector2(drawerRt.sizeDelta.x, currentDrawerH);
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(drawerRt);
+                }
+                UpdateDrawerToggleButtonLabel();
+                UpdateDrawerGridCellSize(safeW);
+            }
+
+            // 3. Posisikan DrawerGuideBanner tepat di atas laci (atau di bawah bila laci tersembunyi)
+            if (interactiveGuideBanner != null)
+            {
+                var bannerRt = interactiveGuideBanner.GetComponent<RectTransform>();
+                if (bannerRt != null)
+                {
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(bannerRt);
+                    float bottomOffset = (drawerContainer != null && drawerContainer.activeSelf)
+                        ? currentDrawerH + 8f
+                        : 12f;
+                    bannerRt.anchoredPosition = new Vector2(bannerRt.anchoredPosition.x, bottomOffset);
+                }
+            }
+        }
+
+        private float UpdateDrawerGridCellSize(float fallbackSafeWidth = 980f)
+        {
+            if (drawerItemContainer == null) return 440f;
+            var gridLayout = drawerItemContainer.GetComponent<GridLayoutGroup>();
+            if (gridLayout == null) return 440f;
+
+            var viewportRt = drawerItemContainer.parent as RectTransform;
+            float viewportW = viewportRt != null ? viewportRt.rect.width : 0f;
+            if (viewportW <= 100f && drawerContainer != null)
+            {
+                var drRt = drawerContainer.GetComponent<RectTransform>();
+                if (drRt != null && drRt.rect.width > 100f)
+                {
+                    viewportW = drRt.rect.width - 32f;
+                }
+            }
+            if (viewportW <= 100f)
+            {
+                viewportW = Mathf.Max(520f, fallbackSafeWidth - 32f);
+            }
+
+            float horizontalPadding = gridLayout.padding.left + gridLayout.padding.right;
+            float spacingX = gridLayout.spacing.x;
+            float usableW = Mathf.Max(400f, viewportW - horizontalPadding - spacingX);
+            float cellW = Mathf.Clamp(Mathf.Floor(usableW * 0.5f), 200f, 560f);
+
+            gridLayout.cellSize = new Vector2(cellW, 126f);
+
+            if (drawerItemContainer is RectTransform gridRt)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(gridRt);
+            }
+            return cellW;
         }
 
         private Transform FindSafeChild(string relativePath)
@@ -313,14 +435,17 @@ namespace ARKlinikNusantara.UI
                 btnRelocate.onClick.AddListener(RelocateBed);
             }
 
-            var btnPutar = (FindSafeChild("TopHeaderCard/Btn_PutarKasur") ?? transform.Find("Btn_PutarKasur"))?.GetComponent<Button>();
+            var btnPutar = (FindSafeChild("TopHeaderCard/HeaderTopRow/HeaderButtonsRow/Btn_PutarKasur")
+                            ?? FindSafeChild("TopHeaderCard/Btn_PutarKasur")
+                            ?? transform.Find("Btn_PutarKasur"))?.GetComponent<Button>();
             if (btnPutar != null)
             {
                 btnPutar.onClick.RemoveAllListeners();
                 btnPutar.onClick.AddListener(() => RotateBed(45f));
             }
 
-            var btnRelocateTop = FindSafeChild("TopHeaderCard/Btn_PindahKasur")?.GetComponent<Button>();
+            var btnRelocateTop = (FindSafeChild("TopHeaderCard/HeaderTopRow/HeaderButtonsRow/Btn_PindahKasur")
+                                  ?? FindSafeChild("TopHeaderCard/Btn_PindahKasur"))?.GetComponent<Button>();
             if (btnRelocateTop != null)
             {
                 btnRelocateTop.onClick.RemoveAllListeners();
@@ -551,6 +676,8 @@ namespace ARKlinikNusantara.UI
             {
                 StartCoroutine(FlashTextNotice(caseDescriptionText));
             }
+
+            UpdateClinicResponsiveLayout();
         }
 
         private System.Collections.IEnumerator FlashTextNotice(TextMeshProUGUI tmp)
@@ -604,6 +731,7 @@ namespace ARKlinikNusantara.UI
 
             int totalSteps = patientCase.RequiredTreatmentSteps != null ? patientCase.RequiredTreatmentSteps.Count : 1;
             UpdateProgressIndicator(0, totalSteps);
+            UpdateClinicResponsiveLayout();
 
             // Tampilkan kartu cerita pengantar awal kasus
             ShowCaseStoryIntro(patientCase);
@@ -734,6 +862,8 @@ namespace ARKlinikNusantara.UI
 
             if (interactiveGuideText != null)
                 interactiveGuideText.text = message;
+
+            UpdateClinicResponsiveLayout();
         }
 
         public void OnItemCardSelected(ItemData item, GameObject clickedBtnObj = null)
@@ -817,6 +947,7 @@ namespace ARKlinikNusantara.UI
             if (progressStepText != null)
             {
                 progressStepText.text = $"Langkah Penanganan: <b>{currentStep} / {totalSteps}</b> (Pilih tindakan di bawah)";
+                UpdateClinicResponsiveLayout();
             }
 
             if (stepProgressFillBar != null && totalSteps > 0)
@@ -869,6 +1000,7 @@ namespace ARKlinikNusantara.UI
             if (treatmentController != null && treatmentController.CurrentCase != null)
             {
                 vitalSignsText.text = treatmentController.CurrentCase.GetVitalSignsForStep(stepIndex);
+                UpdateClinicResponsiveLayout();
             }
         }
 
@@ -919,22 +1051,8 @@ namespace ARKlinikNusantara.UI
                 return;
             }
 
-            // Sesuaikan ukuran kolom GridLayoutGroup agar pas proporsional di layar HP
-            var gridLayout = drawerItemContainer.GetComponent<GridLayoutGroup>();
-            float cellW = 450f;
-            if (gridLayout != null)
-            {
-                float containerW = (drawerItemContainer.parent as RectTransform)?.rect.width ?? 0f;
-                if (containerW <= 50f)
-                {
-                    containerW = (drawerContainer?.GetComponent<RectTransform>())?.rect.width ?? 940f;
-                }
-                float availableW = containerW > 300f ? (containerW - 24f - 16f) : 900f;
-                cellW = Mathf.Clamp(availableW * 0.5f, 380f, 480f);
-
-                gridLayout.cellSize = new Vector2(cellW, 138f);
-                gridLayout.spacing = new Vector2(16f, 12f);
-            }
+            // Sesuaikan ukuran kolom GridLayoutGroup agar selalu pas 2 kolom pada lebar layar apa pun
+            float cellW = UpdateDrawerGridCellSize();
 
             int createdCount = 0;
 
@@ -1093,6 +1211,10 @@ namespace ARKlinikNusantara.UI
             titleTmp.alignment = TextAlignmentOptions.Left;
             titleTmp.color = Color.white;
             titleTmp.textWrappingMode = TextWrappingModes.Normal;
+            titleTmp.overflowMode = TextOverflowModes.Overflow;
+            titleTmp.enableAutoSizing = true;
+            titleTmp.fontSizeMin = 14f;
+            titleTmp.fontSizeMax = 20f;
             titleTmp.raycastTarget = false;
 
             GameObject subObj = new GameObject("SubLabelText", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -1107,6 +1229,10 @@ namespace ARKlinikNusantara.UI
             subTmp.text = "Ketuk untuk lakukan aksi";
             subTmp.fontSize = 16f;
             subTmp.alignment = TextAlignmentOptions.Left;
+            subTmp.textWrappingMode = TextWrappingModes.NoWrap;
+            subTmp.enableAutoSizing = true;
+            subTmp.fontSizeMin = 12f;
+            subTmp.fontSizeMax = 16f;
             subTmp.color = new Color(0.95f, 0.90f, 0.75f, 0.95f);
             subTmp.raycastTarget = false;
 
@@ -1265,6 +1391,10 @@ namespace ARKlinikNusantara.UI
             titleTmp.alignment = TextAlignmentOptions.Left;
             titleTmp.color = Color.white;
             titleTmp.textWrappingMode = TextWrappingModes.Normal;
+            titleTmp.overflowMode = TextOverflowModes.Overflow;
+            titleTmp.enableAutoSizing = true;
+            titleTmp.fontSizeMin = 14f;
+            titleTmp.fontSizeMax = 20f;
             titleTmp.raycastTarget = false;
 
             // 5. Sub-label Deskripsi Singkat Fungsi di kanan bawah
@@ -1280,6 +1410,10 @@ namespace ARKlinikNusantara.UI
             subTmp.text = item.ShortTagline;
             subTmp.fontSize = 17f;
             subTmp.alignment = TextAlignmentOptions.Left;
+            subTmp.textWrappingMode = TextWrappingModes.NoWrap;
+            subTmp.enableAutoSizing = true;
+            subTmp.fontSizeMin = 12f;
+            subTmp.fontSizeMax = 17f;
             subTmp.color = new Color(0.85f, 0.94f, 0.98f, 0.92f);
             subTmp.raycastTarget = false;
 
