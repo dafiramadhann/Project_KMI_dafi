@@ -64,6 +64,15 @@ namespace ARKlinikNusantara.UI
                 if (canvasGroup == null) canvasGroup = pointerRoot.gameObject.AddComponent<CanvasGroup>();
             }
 
+            if (arrowIcon != null)
+            {
+                if (arrowIcon.sprite == null)
+                {
+                    arrowIcon.sprite = Resources.Load<Sprite>("UI/ui_radar_arrow");
+                }
+                arrowIcon.preserveAspect = true;
+            }
+
             if (arCamera != null)
             {
                 lastCameraRotation = arCamera.transform.eulerAngles;

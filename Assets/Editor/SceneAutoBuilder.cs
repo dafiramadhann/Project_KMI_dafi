@@ -784,55 +784,103 @@ namespace ARKlinikNusantara.EditorScripts
             exploreHUD.SetActive(false);
             GameObject exploreSafe = CreateSafeAreaContainer(exploreHUD.transform);
 
-            // Top Status Card di Mode Cari Bahan
+            // Top Status Card di Mode Cari Bahan (HorizontalLayoutGroup agar tombol Menu & Foto tidak menimpa judul)
             GameObject exploreTopCard = CreateUIPanel(exploreSafe.transform, "ExploreTopCard", new Color(0.09f, 0.13f, 0.22f, 0.95f), "ui_panel_dark");
             var expTopRect = exploreTopCard.GetComponent<RectTransform>();
             expTopRect.anchorMin = new Vector2(0f, 1f);
             expTopRect.anchorMax = new Vector2(1f, 1f);
             expTopRect.pivot = new Vector2(0.5f, 1f);
-            expTopRect.anchoredPosition = new Vector2(0f, -15f);
-            expTopRect.sizeDelta = new Vector2(-30f, 185f);
+            expTopRect.anchoredPosition = new Vector2(0f, -12f);
+            expTopRect.sizeDelta = new Vector2(-32f, 160f);
 
-            GameObject btnBackExplore = CreateButton(exploreTopCard.transform, "Btn_KembaliMenu", "< Menu", Vector2.zero, new Vector2(160, 70), new Color(0.82f, 0.25f, 0.25f), 22);
-            var bbeRt = btnBackExplore.GetComponent<RectTransform>();
-            bbeRt.anchorMin = new Vector2(0f, 0.5f);
-            bbeRt.anchorMax = new Vector2(0f, 0.5f);
-            bbeRt.pivot = new Vector2(0f, 0.5f);
-            bbeRt.anchoredPosition = new Vector2(25f, 0f);
+            var etHlg = exploreTopCard.AddComponent<HorizontalLayoutGroup>();
+            etHlg.padding = new RectOffset(18, 18, 16, 16);
+            etHlg.spacing = 14f;
+            etHlg.childAlignment = TextAnchor.MiddleCenter;
+            etHlg.childControlWidth = true;
+            etHlg.childControlHeight = true;
+            etHlg.childForceExpandWidth = false;
+            etHlg.childForceExpandHeight = false;
 
-            GameObject btnCam = CreateButton(exploreTopCard.transform, "Btn_CaptureFoto", "Foto AR", Vector2.zero, new Vector2(160, 70), new Color(0.20f, 0.55f, 0.88f), 22);
-            var bcamRt = btnCam.GetComponent<RectTransform>();
-            bcamRt.anchorMin = new Vector2(1f, 0.5f);
-            bcamRt.anchorMax = new Vector2(1f, 0.5f);
-            bcamRt.pivot = new Vector2(1f, 0.5f);
-            bcamRt.anchoredPosition = new Vector2(-25f, 0f);
+            GameObject btnBackExplore = CreateButton(exploreTopCard.transform, "Btn_KembaliMenu", "< Menu", Vector2.zero, new Vector2(148, 68), new Color(0.82f, 0.25f, 0.25f), 21);
+            var bbeLe = btnBackExplore.AddComponent<LayoutElement>();
+            bbeLe.minWidth = 132f; bbeLe.preferredWidth = 148f; bbeLe.minHeight = 64f; bbeLe.preferredHeight = 68f;
 
-            CreateText(exploreTopCard.transform, "ModeTitleText", "PENCARIAN BAHAN HERBAL & P3K", 26, new Vector2(0, 35), new Vector2(560, 48), new Color(1.0f, 0.85f, 0.3f));
-            var statusBahan = CreateText(exploreTopCard.transform, "StatusBahanText", "Bahan Terkumpul: 0 / 10", 24, new Vector2(0, -25), new Vector2(560, 48), new Color(0.35f, 0.95f, 0.55f));
+            GameObject expTitleCol = new GameObject("ExploreTitleCol", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+            expTitleCol.transform.SetParent(exploreTopCard.transform, false);
+            var etcVlg = expTitleCol.GetComponent<VerticalLayoutGroup>();
+            etcVlg.spacing = 6f;
+            etcVlg.childAlignment = TextAnchor.MiddleCenter;
+            etcVlg.childControlWidth = true;
+            etcVlg.childControlHeight = true;
+            etcVlg.childForceExpandWidth = true;
+            etcVlg.childForceExpandHeight = false;
+            var etcLe = expTitleCol.GetComponent<LayoutElement>();
+            etcLe.flexibleWidth = 1f;
+            etcLe.minWidth = 220f;
 
-            // Petunjuk AR di Bawah (Posisikan di Y=25 agar lega dan tidak bertumpuk)
+            var expModeTitleObj = CreateText(expTitleCol.transform, "ModeTitleText", "PENCARIAN BAHAN HERBAL & P3K", 24, Vector2.zero, Vector2.zero, new Color(1.0f, 0.85f, 0.3f));
+            var emtTmp = expModeTitleObj.GetComponent<TextMeshProUGUI>();
+            emtTmp.fontStyle = FontStyles.Bold;
+            emtTmp.textWrappingMode = TextWrappingModes.Normal;
+            emtTmp.enableAutoSizing = true;
+            emtTmp.fontSizeMin = 17f;
+            emtTmp.fontSizeMax = 25f;
+
+            var statusBahan = CreateText(expTitleCol.transform, "StatusBahanText", "Bahan Terkumpul: 0 / 10", 22, Vector2.zero, Vector2.zero, new Color(0.35f, 0.95f, 0.55f));
+            var sbTmp = statusBahan.GetComponent<TextMeshProUGUI>();
+            sbTmp.fontStyle = FontStyles.Bold;
+            sbTmp.textWrappingMode = TextWrappingModes.Normal;
+            sbTmp.enableAutoSizing = true;
+            sbTmp.fontSizeMin = 16f;
+            sbTmp.fontSizeMax = 23f;
+
+            GameObject btnCam = CreateButton(exploreTopCard.transform, "Btn_CaptureFoto", "Foto AR", Vector2.zero, new Vector2(148, 68), new Color(0.20f, 0.55f, 0.88f), 21);
+            var bcamLe = btnCam.AddComponent<LayoutElement>();
+            bcamLe.minWidth = 132f; bcamLe.preferredWidth = 148f; bcamLe.minHeight = 64f; bcamLe.preferredHeight = 68f;
+
+            // Petunjuk AR di Bawah (Stretch Responsif + Wrap Penuh)
             GameObject exploreHintCard = CreateUIPanel(exploreSafe.transform, "ExploreHintCard", new Color(0.08f, 0.12f, 0.18f, 0.88f), "ui_badge_pill");
             var hintRect = exploreHintCard.GetComponent<RectTransform>();
-            hintRect.anchorMin = new Vector2(0.5f, 0f);
-            hintRect.anchorMax = new Vector2(0.5f, 0f);
+            hintRect.anchorMin = new Vector2(0f, 0f);
+            hintRect.anchorMax = new Vector2(1f, 0f);
             hintRect.pivot = new Vector2(0.5f, 0f);
-            hintRect.anchoredPosition = new Vector2(0f, 25f);
-            hintRect.sizeDelta = new Vector2(920f, 80f);
-            CreateText(exploreHintCard.transform, "HintText", "Arahkan kamera ke sekeliling untuk menemukan bahan obat alami & sentuh untuk mengambilnya!", 20, Vector2.zero, new Vector2(880, 70), Color.white);
+            hintRect.anchoredPosition = new Vector2(0f, 16f);
+            hintRect.sizeDelta = new Vector2(-32f, 84f);
+            var hintVlg = exploreHintCard.AddComponent<VerticalLayoutGroup>();
+            hintVlg.padding = new RectOffset(20, 20, 10, 10);
+            hintVlg.childAlignment = TextAnchor.MiddleCenter;
+            hintVlg.childControlWidth = true;
+            hintVlg.childControlHeight = true;
+            hintVlg.childForceExpandWidth = true;
+            var hintTxtObj = CreateText(exploreHintCard.transform, "HintText", "Arahkan kamera ke sekeliling untuk menemukan bahan obat alami & sentuh untuk mengambilnya!", 19, Vector2.zero, Vector2.zero, Color.white);
+            var hintTmp = hintTxtObj.GetComponent<TextMeshProUGUI>();
+            hintTmp.textWrappingMode = TextWrappingModes.Normal;
+            hintTmp.enableAutoSizing = true;
+            hintTmp.fontSizeMin = 15f;
+            hintTmp.fontSizeMax = 20f;
 
-            // Kontrol Rotasi Sudut Pandang AR (Aksesibilitas Siswa & Simulator) di Y=115f
+            // Kontrol Rotasi Sudut Pandang AR (HorizontalLayoutGroup agar selalu pas lebar layar)
             GameObject exploreRotControls = CreateUIPanel(exploreSafe.transform, "ExploreRotationControls", new Color(0.08f, 0.12f, 0.20f, 0.90f), "ui_badge_pill");
             var rotCardRt = exploreRotControls.GetComponent<RectTransform>();
-            rotCardRt.anchorMin = new Vector2(0.5f, 0f);
-            rotCardRt.anchorMax = new Vector2(0.5f, 0f);
+            rotCardRt.anchorMin = new Vector2(0f, 0f);
+            rotCardRt.anchorMax = new Vector2(1f, 0f);
             rotCardRt.pivot = new Vector2(0.5f, 0f);
-            rotCardRt.anchoredPosition = new Vector2(0f, 115f);
-            rotCardRt.sizeDelta = new Vector2(920f, 74f);
+            rotCardRt.anchoredPosition = new Vector2(0f, 110f);
+            rotCardRt.sizeDelta = new Vector2(-32f, 76f);
 
-            GameObject btnExpRotL = CreateButton(exploreRotControls.transform, "Btn_RotateLeft", "< Putar Kiri", new Vector2(-336f, 0f), new Vector2(210f, 56f), new Color(0.14f, 0.48f, 0.44f), 19);
-            GameObject btnFaceTarget = CreateButton(exploreRotControls.transform, "Btn_FaceTarget", "Arahkan Bahan", new Vector2(-112f, 0f), new Vector2(210f, 56f), new Color(0.85f, 0.55f, 0.12f), 19);
-            GameObject btnRespawnItems = CreateButton(exploreRotControls.transform, "Btn_RespawnItems", "Sebar Ulang", new Vector2(112f, 0f), new Vector2(210f, 56f), new Color(0.20f, 0.45f, 0.78f), 19);
-            GameObject btnExpRotR = CreateButton(exploreRotControls.transform, "Btn_RotateRight", "Putar Kanan >", new Vector2(336f, 0f), new Vector2(210f, 56f), new Color(0.14f, 0.48f, 0.44f), 19);
+            var ercHlg = exploreRotControls.AddComponent<HorizontalLayoutGroup>();
+            ercHlg.padding = new RectOffset(14, 14, 10, 10);
+            ercHlg.spacing = 10f;
+            ercHlg.childControlWidth = true;
+            ercHlg.childControlHeight = true;
+            ercHlg.childForceExpandWidth = true;
+            ercHlg.childForceExpandHeight = true;
+
+            GameObject btnExpRotL = CreateButton(exploreRotControls.transform, "Btn_RotateLeft", "< Putar Kiri", Vector2.zero, new Vector2(210f, 56f), new Color(0.14f, 0.48f, 0.44f), 19);
+            GameObject btnFaceTarget = CreateButton(exploreRotControls.transform, "Btn_FaceTarget", "Arahkan Bahan", Vector2.zero, new Vector2(210f, 56f), new Color(0.85f, 0.55f, 0.12f), 19);
+            GameObject btnRespawnItems = CreateButton(exploreRotControls.transform, "Btn_RespawnItems", "Sebar Ulang", Vector2.zero, new Vector2(210f, 56f), new Color(0.20f, 0.45f, 0.78f), 19);
+            GameObject btnExpRotR = CreateButton(exploreRotControls.transform, "Btn_RotateRight", "Putar Kanan >", Vector2.zero, new Vector2(210f, 56f), new Color(0.14f, 0.48f, 0.44f), 19);
 
             // Radar Pointer untuk Off-Screen AR Item
             GameObject radarPointer = new GameObject("RadarPointer", typeof(RectTransform), typeof(CanvasRenderer), typeof(CanvasGroup));
@@ -842,19 +890,25 @@ namespace ARKlinikNusantara.EditorScripts
             var rpCg = radarPointer.GetComponent<CanvasGroup>();
             rpCg.alpha = 0f;
 
-            // Panah Arah Hijau Terang
+            // Panah Arah Hijau Terang dengan Sprite Panah Menghadap Atas (+Y)
             GameObject arrowObj = new GameObject("ArrowIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             arrowObj.transform.SetParent(radarPointer.transform, false);
             var arrRt = arrowObj.GetComponent<RectTransform>();
             arrRt.anchoredPosition = new Vector2(0f, 28f);
             arrRt.sizeDelta = new Vector2(64f, 64f);
             var arrImg = arrowObj.GetComponent<Image>();
+            Sprite arrowSp = Resources.Load<Sprite>("UI/ui_radar_arrow");
+            if (arrowSp != null) arrImg.sprite = arrowSp;
+            arrImg.preserveAspect = true;
             arrImg.color = new Color(0.20f, 0.95f, 0.45f, 1f);
             arrImg.raycastTarget = false;
 
             // Badge Jarak & Nama Bahan di Bawah Panah
             GameObject distCard = CreateUIPanel(radarPointer.transform, "DistanceBadge", new Color(0.08f, 0.12f, 0.20f, 0.88f), "ui_badge_pill");
             var distCardRt = distCard.GetComponent<RectTransform>();
+            distCardRt.anchorMin = new Vector2(0.5f, 0.5f);
+            distCardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            distCardRt.pivot = new Vector2(0.5f, 0.5f);
             distCardRt.anchoredPosition = new Vector2(0f, -32f);
             distCardRt.sizeDelta = new Vector2(180f, 52f);
             var distCardImg = distCard.GetComponent<Image>();
@@ -1387,50 +1441,197 @@ namespace ARKlinikNusantara.EditorScripts
             CreateButton(compCard.transform, "Btn_MenuFromCompleted", "Kembali ke Menu Utama", new Vector2(0, -290), new Vector2(580, 85), new Color(0.35f, 0.42f, 0.55f), 22);
 
             // ==========================================
-            // 6. Modal Detail Bahan saat Dikoleksi (Tap to Collect)
+            // 6. Modal Detail Bahan saat Dikoleksi (LayoutGroup + Scrollable + Font >= 32 px)
             // ==========================================
-            GameObject itemCollectedModal = CreateUIPanel(canvasObj.transform, "Modal_ItemCollectedPopup", new Color(0, 0, 0, 0.8f));
+            GameObject itemCollectedModal = CreateUIPanel(canvasObj.transform, "Modal_ItemCollectedPopup", new Color(0, 0, 0, 0.82f));
             itemCollectedModal.SetActive(false);
             GameObject itemCollectedSafe = CreateSafeAreaContainer(itemCollectedModal.transform);
             GameObject itemCard = CreateUIPanel(itemCollectedSafe.transform, "Card", new Color(0.98f, 0.98f, 0.98f, 1f), "ui_panel_light");
             var icRt = itemCard.GetComponent<RectTransform>();
-            icRt.anchorMin = new Vector2(0.5f, 0.5f);
-            icRt.anchorMax = new Vector2(0.5f, 0.5f);
-            icRt.pivot = new Vector2(0.5f, 0.5f);
-            icRt.anchoredPosition = Vector2.zero;
-            icRt.sizeDelta = new Vector2(920f, 920f);
+            icRt.anchorMin = Vector2.zero;
+            icRt.anchorMax = Vector2.one;
+            icRt.offsetMin = new Vector2(36f, 44f);
+            icRt.offsetMax = new Vector2(-36f, -44f);
+
+            var cardVlg = itemCard.AddComponent<VerticalLayoutGroup>();
+            cardVlg.padding = new RectOffset(24, 24, 24, 24);
+            cardVlg.spacing = 18f;
+            cardVlg.childAlignment = TextAnchor.UpperCenter;
+            cardVlg.childControlWidth = true;
+            cardVlg.childControlHeight = true;
+            cardVlg.childForceExpandWidth = true;
+            cardVlg.childForceExpandHeight = false;
 
             var itemPopupUI = itemCollectedModal.AddComponent<ItemCollectedPopupUI>();
             SetPrivateField(itemPopupUI, "popupRoot", itemCollectedModal);
 
-            // Icon Plate Bahan yang Ditemukan
-            GameObject icIconPlate = CreateUIPanel(itemCard.transform, "IconPlate", new Color(0.12f, 0.22f, 0.36f, 1f), "ui_panel_dark");
+            // Area Scroll Vertikal untuk Konten Informasi Bahan
+            GameObject infoScrollObj = new GameObject("InfoScrollView", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(ScrollRect), typeof(LayoutElement));
+            infoScrollObj.transform.SetParent(itemCard.transform, false);
+            var infoScrollLe = infoScrollObj.GetComponent<LayoutElement>();
+            infoScrollLe.flexibleHeight = 1f;
+            infoScrollLe.minHeight = 220f;
+            infoScrollObj.GetComponent<Image>().color = Color.clear;
+
+            var infoScroll = infoScrollObj.GetComponent<ScrollRect>();
+            infoScroll.horizontal = false;
+            infoScroll.vertical = true;
+            infoScroll.movementType = ScrollRect.MovementType.Elastic;
+            infoScroll.elasticity = 0.1f;
+            infoScroll.scrollSensitivity = 30f;
+
+            GameObject infoVp = new GameObject("Viewport", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(RectMask2D));
+            infoVp.transform.SetParent(infoScrollObj.transform, false);
+            var infoVpRt = infoVp.GetComponent<RectTransform>();
+            infoVpRt.anchorMin = Vector2.zero;
+            infoVpRt.anchorMax = Vector2.one;
+            infoVpRt.offsetMin = Vector2.zero;
+            infoVpRt.offsetMax = Vector2.zero;
+            infoVp.GetComponent<Image>().color = Color.clear;
+
+            GameObject infoContent = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            infoContent.transform.SetParent(infoVp.transform, false);
+            var infoCntRt = infoContent.GetComponent<RectTransform>();
+            infoCntRt.anchorMin = new Vector2(0f, 1f);
+            infoCntRt.anchorMax = new Vector2(1f, 1f);
+            infoCntRt.pivot = new Vector2(0.5f, 1f);
+            infoCntRt.anchoredPosition = Vector2.zero;
+            infoCntRt.sizeDelta = Vector2.zero;
+
+            var icVlg = infoContent.GetComponent<VerticalLayoutGroup>();
+            icVlg.padding = new RectOffset(10, 10, 8, 16);
+            icVlg.spacing = 18f;
+            icVlg.childAlignment = TextAnchor.UpperCenter;
+            icVlg.childControlWidth = true;
+            icVlg.childControlHeight = true;
+            icVlg.childForceExpandWidth = true;
+            icVlg.childForceExpandHeight = false;
+
+            var icCsf = infoContent.GetComponent<ContentSizeFitter>();
+            icCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            icCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            infoScroll.viewport = infoVpRt;
+            infoScroll.content = infoCntRt;
+
+            // 1. Ikon Bahan Tetap di Atas (220 x 220 px)
+            GameObject iconRow = new GameObject("IconRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            iconRow.transform.SetParent(infoContent.transform, false);
+            var iconRowHlg = iconRow.GetComponent<HorizontalLayoutGroup>();
+            iconRowHlg.childAlignment = TextAnchor.MiddleCenter;
+            iconRowHlg.childControlWidth = false;
+            iconRowHlg.childControlHeight = false;
+            iconRowHlg.childForceExpandWidth = false;
+            iconRowHlg.childForceExpandHeight = false;
+
+            GameObject icIconPlate = CreateUIPanel(iconRow.transform, "IconPlate", new Color(0.12f, 0.22f, 0.36f, 1f), "ui_panel_dark");
             var icPlateRt = icIconPlate.GetComponent<RectTransform>();
-            icPlateRt.anchoredPosition = new Vector2(0f, 355f);
-            icPlateRt.sizeDelta = new Vector2(124f, 124f);
+            icPlateRt.sizeDelta = new Vector2(220f, 220f);
+            var icPlateLe = icIconPlate.AddComponent<LayoutElement>();
+            icPlateLe.minWidth = 220f;
+            icPlateLe.preferredWidth = 220f;
+            icPlateLe.minHeight = 220f;
+            icPlateLe.preferredHeight = 220f;
+            icPlateLe.flexibleWidth = 0f;
+            icPlateLe.flexibleHeight = 0f;
 
             GameObject icIconObj = new GameObject("ItemIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             icIconObj.transform.SetParent(icIconPlate.transform, false);
             var icIconRt = icIconObj.GetComponent<RectTransform>();
             icIconRt.anchorMin = Vector2.zero;
             icIconRt.anchorMax = Vector2.one;
-            icIconRt.offsetMin = new Vector2(8f, 8f);
-            icIconRt.offsetMax = new Vector2(-8f, -8f);
+            icIconRt.offsetMin = new Vector2(12f, 12f);
+            icIconRt.offsetMax = new Vector2(-12f, -12f);
             var icIconImg = icIconObj.GetComponent<Image>();
             icIconImg.preserveAspect = true;
+            icIconImg.raycastTarget = false;
 
-            var itemNameTxt = CreateText(itemCard.transform, "ItemNameText", "Nama Bahan", 32, new Vector2(0, 245), new Vector2(850, 58), new Color(0.10f, 0.18f, 0.32f));
-            var itemCategoryTxt = CreateText(itemCard.transform, "CategoryBadgeText", "Kategori: Herbal", 22, new Vector2(0, 195), new Vector2(700, 42), new Color(0.16f, 0.55f, 0.32f));
-            var itemUsageTxt = CreateText(itemCard.transform, "RealWorldUsageText", "Kegunaan Nyata:\n...", 22, new Vector2(0, 55), new Vector2(850, 190), new Color(0.18f, 0.22f, 0.28f));
-            var itemWarningTxt = CreateText(itemCard.transform, "LimitationWarningText", "[PERINGATAN] Kapan Bahan Tidak Cukup:\n...", 20, new Vector2(0, -135), new Vector2(850, 150), new Color(0.75f, 0.15f, 0.15f));
+            // 2. Nama Bahan Besar
+            var itemNameTxt = CreateText(infoContent.transform, "ItemNameText", "Nama Bahan", 46f, Vector2.zero, Vector2.zero, new Color(0.10f, 0.18f, 0.32f));
+            var itemNameTmp = itemNameTxt.GetComponent<TextMeshProUGUI>();
+            itemNameTmp.fontStyle = FontStyles.Bold;
+            itemNameTmp.textWrappingMode = TextWrappingModes.Normal;
+            itemNameTmp.overflowMode = TextOverflowModes.Overflow;
 
-            GameObject btnCloseItemPopup = CreateButton(itemCard.transform, "Btn_ClosePopup", "Simpan & Lanjut Mencari >", new Vector2(0, -330), new Vector2(540, 90), new Color(0.15f, 0.62f, 0.35f), 24);
+            // 3. Badge Kategori
+            GameObject catBadgeRow = new GameObject("CategoryBadgeRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            catBadgeRow.transform.SetParent(infoContent.transform, false);
+            var cbrHlg = catBadgeRow.GetComponent<HorizontalLayoutGroup>();
+            cbrHlg.childAlignment = TextAnchor.MiddleCenter;
+            cbrHlg.childControlWidth = true;
+            cbrHlg.childControlHeight = true;
+            cbrHlg.childForceExpandWidth = false;
+            cbrHlg.childForceExpandHeight = false;
+
+            GameObject catBadgePill = CreateUIPanel(catBadgeRow.transform, "CategoryBadge", new Color(0.12f, 0.45f, 0.25f, 0.96f), "ui_badge_pill");
+            var cbpHlg = catBadgePill.AddComponent<HorizontalLayoutGroup>();
+            cbpHlg.padding = new RectOffset(24, 24, 10, 10);
+            cbpHlg.childAlignment = TextAnchor.MiddleCenter;
+            cbpHlg.childControlWidth = true;
+            cbpHlg.childControlHeight = true;
+
+            var itemCategoryTxt = CreateText(catBadgePill.transform, "CategoryBadgeText", "Tanaman Obat Herbal Nusantara", 32f, Vector2.zero, Vector2.zero, Color.white);
+            var itemCatTmp = itemCategoryTxt.GetComponent<TextMeshProUGUI>();
+            itemCatTmp.fontStyle = FontStyles.Bold;
+            itemCatTmp.textWrappingMode = TextWrappingModes.Normal;
+            itemCatTmp.overflowMode = TextOverflowModes.Overflow;
+
+            // 4. Teks Kegunaan (Minimal 32 px)
+            GameObject usageBox = CreateUIPanel(infoContent.transform, "UsageBox", new Color(0.95f, 0.96f, 0.98f, 1f), "ui_panel_light");
+            var ubVlg = usageBox.AddComponent<VerticalLayoutGroup>();
+            ubVlg.padding = new RectOffset(20, 20, 16, 16);
+            ubVlg.childControlWidth = true;
+            ubVlg.childControlHeight = true;
+            ubVlg.childForceExpandWidth = true;
+            var itemBasicUsageTxt = CreateText(usageBox.transform, "BasicUsageText", "<b>Kegunaan:</b>\n...", 32f, Vector2.zero, Vector2.zero, new Color(0.14f, 0.18f, 0.24f));
+            var ibuTmp = itemBasicUsageTxt.GetComponent<TextMeshProUGUI>();
+            ibuTmp.alignment = TextAlignmentOptions.TopLeft;
+            ibuTmp.textWrappingMode = TextWrappingModes.Normal;
+            ibuTmp.overflowMode = TextOverflowModes.Overflow;
+            ibuTmp.lineSpacing = 6f;
+
+            // 5. Kotak Peringatan Medis (Latar Merah Lembut yang Jelas, Minimal 32 px)
+            GameObject warningBox = CreateUIPanel(infoContent.transform, "WarningBox", new Color(0.99f, 0.88f, 0.88f, 1f), "ui_panel_light");
+            var wbVlg = warningBox.AddComponent<VerticalLayoutGroup>();
+            wbVlg.padding = new RectOffset(20, 20, 16, 16);
+            wbVlg.childControlWidth = true;
+            wbVlg.childControlHeight = true;
+            wbVlg.childForceExpandWidth = true;
+            var itemWarningTxt = CreateText(warningBox.transform, "LimitationWarningText", "<b>[PENTING] Kapan Tidak Cukup / Harus ke Dokter:</b>\n...", 32f, Vector2.zero, Vector2.zero, new Color(0.70f, 0.10f, 0.10f));
+            var iwTmp = itemWarningTxt.GetComponent<TextMeshProUGUI>();
+            iwTmp.alignment = TextAlignmentOptions.TopLeft;
+            iwTmp.textWrappingMode = TextWrappingModes.Normal;
+            iwTmp.overflowMode = TextOverflowModes.Overflow;
+            iwTmp.lineSpacing = 6f;
+
+            // 6. Bagian "Di Dunia Nyata" (Minimal 32 px)
+            GameObject realWorldBox = CreateUIPanel(infoContent.transform, "RealWorldBox", new Color(0.90f, 0.95f, 1.0f, 1f), "ui_panel_light");
+            var rwbVlg = realWorldBox.AddComponent<VerticalLayoutGroup>();
+            rwbVlg.padding = new RectOffset(20, 20, 16, 16);
+            rwbVlg.childControlWidth = true;
+            rwbVlg.childControlHeight = true;
+            rwbVlg.childForceExpandWidth = true;
+            var itemUsageTxt = CreateText(realWorldBox.transform, "RealWorldUsageText", "<b>Di Dunia Nyata:</b>\n...", 32f, Vector2.zero, Vector2.zero, new Color(0.12f, 0.24f, 0.38f));
+            var iruTmp = itemUsageTxt.GetComponent<TextMeshProUGUI>();
+            iruTmp.alignment = TextAlignmentOptions.TopLeft;
+            iruTmp.textWrappingMode = TextWrappingModes.Normal;
+            iruTmp.overflowMode = TextOverflowModes.Overflow;
+            iruTmp.lineSpacing = 6f;
+
+            // 7. Tombol Footer Terpisah di Bawah Card
+            GameObject btnCloseItemPopup = CreateButton(itemCard.transform, "Btn_ClosePopup", "Simpan & Lanjut Mencari >", Vector2.zero, new Vector2(540, 94), new Color(0.15f, 0.62f, 0.35f), 28);
+            var bcpLe = btnCloseItemPopup.AddComponent<LayoutElement>();
+            bcpLe.minHeight = 88f;
+            bcpLe.preferredHeight = 96f;
+            bcpLe.flexibleHeight = 0f;
 
             SetPrivateField(itemPopupUI, "itemIcon", icIconImg);
-            SetPrivateField(itemPopupUI, "itemNameText", itemNameTxt.GetComponent<TextMeshProUGUI>());
-            SetPrivateField(itemPopupUI, "categoryBadgeText", itemCategoryTxt.GetComponent<TextMeshProUGUI>());
-            SetPrivateField(itemPopupUI, "realWorldUsageText", itemUsageTxt.GetComponent<TextMeshProUGUI>());
-            SetPrivateField(itemPopupUI, "limitationWarningText", itemWarningTxt.GetComponent<TextMeshProUGUI>());
+            SetPrivateField(itemPopupUI, "itemNameText", itemNameTmp);
+            SetPrivateField(itemPopupUI, "categoryBadgeText", itemCatTmp);
+            SetPrivateField(itemPopupUI, "basicUsageText", ibuTmp);
+            SetPrivateField(itemPopupUI, "realWorldUsageText", iruTmp);
+            SetPrivateField(itemPopupUI, "limitationWarningText", iwTmp);
+            SetPrivateField(itemPopupUI, "contentScrollRect", infoScroll);
             SetPrivateField(itemPopupUI, "closeButton", btnCloseItemPopup.GetComponent<Button>());
 
             // Hubungkan itemPopupUI ke ARInteractionHandler
@@ -1493,18 +1694,36 @@ namespace ARKlinikNusantara.EditorScripts
             pnlEncy.SetActive(false);
             GameObject encySafe = CreateSafeAreaContainer(pnlEncy.transform);
 
-            // Header Banner Ensiklopedia
+            // Header Banner Ensiklopedia (VerticalLayoutGroup agar aman di lebar 19.5:9 & tablet 4:3)
             GameObject encyHeader = CreateUIPanel(encySafe.transform, "EncyHeaderCard", new Color(0.12f, 0.18f, 0.30f, 0.95f), "ui_panel_dark");
             var encyHdrRect = encyHeader.GetComponent<RectTransform>();
             encyHdrRect.anchorMin = new Vector2(0f, 1f);
             encyHdrRect.anchorMax = new Vector2(1f, 1f);
             encyHdrRect.pivot = new Vector2(0.5f, 1f);
-            encyHdrRect.anchoredPosition = new Vector2(0f, -20f);
-            encyHdrRect.sizeDelta = new Vector2(-40f, 170f);
+            encyHdrRect.anchoredPosition = new Vector2(0f, -16f);
+            encyHdrRect.sizeDelta = new Vector2(-36f, 170f);
+            var encyHdrVlg = encyHeader.AddComponent<VerticalLayoutGroup>();
+            encyHdrVlg.padding = new RectOffset(20, 20, 14, 14);
+            encyHdrVlg.spacing = 6f;
+            encyHdrVlg.childAlignment = TextAnchor.MiddleCenter;
+            encyHdrVlg.childControlWidth = true;
+            encyHdrVlg.childControlHeight = true;
+            encyHdrVlg.childForceExpandWidth = true;
+            encyHdrVlg.childForceExpandHeight = false;
 
-            CreateText(encyHeader.transform, "EncyTitle", "ENSIKLOPEDIA BAHAN NUSANTARA & P3K", 30, new Vector2(0, -42), new Vector2(960, 50), new Color(1.0f, 0.85f, 0.25f));
-            CreateText(encyHeader.transform, "EncySub", "Katalog Lengkap 10 Tanaman Obat Alami & Peralatan P3K untuk Siswa SD", 20, new Vector2(0, -94), new Vector2(960, 40), new Color(0.65f, 0.90f, 1.0f));
-            CreateText(encyHeader.transform, "EncyInstruction", "[Ketuk kartu bahan yang telah ditemukan untuk membaca khasiat & batasan medis]", 18, new Vector2(0, -134), new Vector2(960, 32), new Color(0.40f, 0.95f, 0.65f));
+            var encyTitleObj = CreateText(encyHeader.transform, "EncyTitle", "ENSIKLOPEDIA BAHAN NUSANTARA & P3K", 28, Vector2.zero, Vector2.zero, new Color(1.0f, 0.85f, 0.25f));
+            var etTmp = encyTitleObj.GetComponent<TextMeshProUGUI>();
+            etTmp.fontStyle = FontStyles.Bold;
+            etTmp.textWrappingMode = TextWrappingModes.Normal;
+            etTmp.enableAutoSizing = true;
+            etTmp.fontSizeMin = 20f;
+            etTmp.fontSizeMax = 30f;
+
+            var encySubObj = CreateText(encyHeader.transform, "EncySub", "Katalog Lengkap 10 Tanaman Obat Alami & Peralatan P3K untuk Siswa SD", 20, Vector2.zero, Vector2.zero, new Color(0.65f, 0.90f, 1.0f));
+            encySubObj.GetComponent<TextMeshProUGUI>().textWrappingMode = TextWrappingModes.Normal;
+
+            var encyInstObj = CreateText(encyHeader.transform, "EncyInstruction", "Ketuk kartu bahan yang telah ditemukan untuk membaca khasiat & batasan medis", 18, Vector2.zero, Vector2.zero, new Color(0.40f, 0.95f, 0.65f));
+            encyInstObj.GetComponent<TextMeshProUGUI>().textWrappingMode = TextWrappingModes.Normal;
 
             // ScrollView untuk Grid Kartu Ensiklopedia
             GameObject encyScrollObj = new GameObject("EncyScrollView", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(ScrollRect));
@@ -1683,6 +1902,7 @@ namespace ARKlinikNusantara.EditorScripts
             var sgLe = statsGrid.GetComponent<LayoutElement>();
             sgLe.minHeight = 224f;
             sgLe.preferredHeight = 248f;
+            sgLe.flexibleHeight = 0f;
 
             GameObject CreateStatsRow(string rowName)
             {
@@ -1697,6 +1917,7 @@ namespace ARKlinikNusantara.EditorScripts
                 var rowLe = row.GetComponent<LayoutElement>();
                 rowLe.minHeight = 106f;
                 rowLe.preferredHeight = 118f;
+                rowLe.flexibleHeight = 0f;
                 return row;
             }
 
@@ -1772,6 +1993,7 @@ namespace ARKlinikNusantara.EditorScripts
             var inLe = inputPlate.AddComponent<LayoutElement>();
             inLe.minHeight = 72f;
             inLe.preferredHeight = 78f;
+            inLe.flexibleHeight = 0f;
             var inHlg = inputPlate.AddComponent<HorizontalLayoutGroup>();
             inHlg.padding = new RectOffset(18, 18, 10, 10);
             inHlg.spacing = 14f;
@@ -1925,6 +2147,7 @@ namespace ARKlinikNusantara.EditorScripts
             var tarLe = teacherActionsRow.GetComponent<LayoutElement>();
             tarLe.minHeight = 72f;
             tarLe.preferredHeight = 80f;
+            tarLe.flexibleHeight = 0f;
 
             GameObject btnExport = CreateButton(teacherActionsRow.transform, "Btn_ExportReport", "Ekspor Laporan (.json)", Vector2.zero, new Vector2(290f, 80f), new Color(0.15f, 0.55f, 0.32f), 20f);
             GameObject btnResetClass = CreateButton(teacherActionsRow.transform, "Btn_ResetClassHistory", "Reset Sesi Kelas", Vector2.zero, new Vector2(270f, 80f), new Color(0.68f, 0.42f, 0.12f), 20f);

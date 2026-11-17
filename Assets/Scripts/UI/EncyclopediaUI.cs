@@ -75,7 +75,33 @@ namespace ARKlinikNusantara.UI
             EnsureInitialized();
             if (panelRoot != null) panelRoot.SetActive(true);
             CloseDetail();
+            UpdateGridCellSize();
             PopulateGrid();
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            if (gameObject.activeInHierarchy)
+            {
+                UpdateGridCellSize();
+            }
+        }
+
+        public void UpdateGridCellSize()
+        {
+            if (itemGridContainer == null) return;
+            var grid = itemGridContainer.GetComponent<GridLayoutGroup>();
+            var vpRt = itemGridContainer.parent as RectTransform;
+            if (grid == null || vpRt == null) return;
+
+            Canvas.ForceUpdateCanvases();
+            float vpW = vpRt.rect.width;
+            if (vpW <= 100f) return;
+
+            float usableW = vpW - grid.padding.horizontal - grid.spacing.x;
+            float cellW = Mathf.Clamp(Mathf.Floor(usableW * 0.5f), 260f, 540f);
+            grid.cellSize = new Vector2(cellW, 135f);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(itemGridContainer as RectTransform);
         }
 
         public void Hide()
@@ -289,6 +315,11 @@ namespace ARKlinikNusantara.UI
             text.alignment = TextAlignmentOptions.MidlineLeft;
             text.fontSize = 20f;
             text.fontStyle = FontStyles.Bold;
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.overflowMode = TextOverflowModes.Overflow;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 15f;
+            text.fontSizeMax = 20f;
             text.color = Color.white;
             text.raycastTarget = false;
 
@@ -305,6 +336,11 @@ namespace ARKlinikNusantara.UI
             var subText = subObj.GetComponent<TextMeshProUGUI>();
             subText.alignment = TextAlignmentOptions.MidlineLeft;
             subText.fontSize = 16f;
+            subText.textWrappingMode = TextWrappingModes.Normal;
+            subText.overflowMode = TextOverflowModes.Overflow;
+            subText.enableAutoSizing = true;
+            subText.fontSizeMin = 12f;
+            subText.fontSizeMax = 16f;
             subText.color = new Color(0.65f, 0.88f, 1.0f, 0.9f);
             subText.text = "Ketuk untuk membaca khasiat & batasan medis >";
             subText.raycastTarget = false;

@@ -157,6 +157,14 @@ namespace ARKlinikNusantara.UI
             PopulateMistakesList(manager.LoggedMistakes);
         }
 
+        private void OnRectTransformDimensionsChange()
+        {
+            if (gameObject.activeInHierarchy && mistakesListContainer is RectTransform listRt)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(listRt);
+            }
+        }
+
         private void PopulateMistakesList(IReadOnlyList<ActionMistakeEntry> mistakes)
         {
             if (mistakesListContainer == null) return;
@@ -178,6 +186,15 @@ namespace ARKlinikNusantara.UI
                 if (!hasMistakes)
                 {
                     emptyMistakesText.text = "Hebat! Tidak ada kesalahan prosedur medis yang tercatat pada sesi ini.";
+                }
+            }
+
+            if (mistakesListContainer != null && mistakesListContainer.parent != null && mistakesListContainer.parent.parent != null)
+            {
+                var scrollObj = mistakesListContainer.parent.parent.gameObject;
+                if (scrollObj.GetComponent<ScrollRect>() != null)
+                {
+                    scrollObj.SetActive(hasMistakes);
                 }
             }
 
@@ -293,7 +310,13 @@ namespace ARKlinikNusantara.UI
 
             if (mistakesListContainer is RectTransform listRt)
             {
+                Canvas.ForceUpdateCanvases();
                 LayoutRebuilder.ForceRebuildLayoutImmediate(listRt);
+                var scroll = listRt.GetComponentInParent<ScrollRect>();
+                if (scroll != null)
+                {
+                    scroll.verticalNormalizedPosition = 1f;
+                }
             }
         }
 

@@ -20,8 +20,10 @@ namespace ARKlinikNusantara.UI
         [SerializeField] private Image itemIcon;
         [SerializeField] private TextMeshProUGUI itemNameText;
         [SerializeField] private TextMeshProUGUI categoryBadgeText;
+        [SerializeField] private TextMeshProUGUI basicUsageText;
         [SerializeField] private TextMeshProUGUI realWorldUsageText;
         [SerializeField] private TextMeshProUGUI limitationWarningText;
+        [SerializeField] private ScrollRect contentScrollRect;
 
         [Header("Tombol Tutup")]
         [SerializeField] private Button closeButton;
@@ -85,7 +87,8 @@ namespace ARKlinikNusantara.UI
 
             if (itemIcon == null && popupRoot != null)
             {
-                itemIcon = (popupRoot.transform.Find("SafeContent/Card/IconPlate/ItemIcon") ??
+                itemIcon = (popupRoot.transform.Find("SafeContent/Card/InfoScrollView/Viewport/Content/IconRow/IconPlate/ItemIcon") ??
+                            popupRoot.transform.Find("SafeContent/Card/IconPlate/ItemIcon") ??
                             popupRoot.transform.Find("Card/IconPlate/ItemIcon"))?.GetComponent<Image>();
             }
 
@@ -93,6 +96,7 @@ namespace ARKlinikNusantara.UI
             {
                 Sprite sp = item.Icon != null ? item.Icon : Resources.Load<Sprite>($"Icons/icon_{item.Id}");
                 itemIcon.sprite = sp;
+                itemIcon.preserveAspect = true;
                 itemIcon.gameObject.SetActive(sp != null);
             }
 
@@ -100,9 +104,17 @@ namespace ARKlinikNusantara.UI
             if (categoryBadgeText != null)
             {
                 string catLabel = item.Category == Core.ItemCategory.Herbal
-                    ? "Kategori: Tanaman Obat Herbal Nusantara"
-                    : "Kategori: Alat & Bahan P3K Medis";
+                    ? "Tanaman Obat Herbal Nusantara"
+                    : "Alat & Bahan P3K Medis";
                 categoryBadgeText.text = catLabel;
+            }
+            if (basicUsageText != null)
+            {
+                basicUsageText.text = $"<b>Kegunaan:</b>\n{item.BasicUsage}";
+            }
+            if (limitationWarningText != null)
+            {
+                limitationWarningText.text = $"<b>[PENTING] Kapan Tidak Cukup / Harus ke Dokter:</b>\n{item.LimitationWarning}";
             }
             if (realWorldUsageText != null)
             {
@@ -110,9 +122,37 @@ namespace ARKlinikNusantara.UI
                 realWorldUsageText.text = $"<b>Di Dunia Nyata:</b>\n{item.RealWorldUsage}{srcInfo}";
             }
 
-            if (limitationWarningText != null)
+            RefreshPopupLayout();
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            if (gameObject.activeInHierarchy)
             {
-                limitationWarningText.text = $"<b>[PENTING] Kapan Tidak Cukup / Harus ke Dokter:</b>\n{item.LimitationWarning}";
+                RefreshPopupLayout();
+            }
+        }
+
+        public void RefreshPopupLayout()
+        {
+            if (popupRoot == null) return;
+            var cardRt = (popupRoot.transform.Find("SafeContent/Card") ??
+                          popupRoot.transform.Find("Card")) as RectTransform;
+
+            if (contentScrollRect == null)
+            {
+                contentScrollRect = GetComponentInChildren<ScrollRect>(true);
+            }
+
+            Canvas.ForceUpdateCanvases();
+            if (contentScrollRect != null && contentScrollRect.content != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(contentScrollRect.content);
+                contentScrollRect.verticalNormalizedPosition = 1f;
+            }
+            if (cardRt != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(cardRt);
             }
         }
 
