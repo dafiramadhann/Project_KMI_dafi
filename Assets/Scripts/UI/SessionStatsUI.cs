@@ -70,7 +70,10 @@ namespace ARKlinikNusantara.UI
 
             if (correctProcedureRateText != null)
             {
-                correctProcedureRateText.text = $"Akurasi Prosedur: {metrics.correctProcedureRate:0.0}%";
+                int totalAttempts = metrics.totalCorrectActions + metrics.totalMistakesMade;
+                correctProcedureRateText.text = totalAttempts <= 0
+                    ? "Akurasi Prosedur: -"
+                    : $"Akurasi Prosedur: {metrics.correctProcedureRate:0.0}%";
             }
 
             if (referralCasesRecognizedText != null)

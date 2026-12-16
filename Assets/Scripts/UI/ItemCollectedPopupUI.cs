@@ -107,6 +107,24 @@ namespace ARKlinikNusantara.UI
                     ? "Tanaman Obat Herbal Nusantara"
                     : "Alat & Bahan P3K Medis";
                 categoryBadgeText.text = catLabel;
+
+                var theme = UIThemeData.LoadDefault();
+                if (theme != null)
+                {
+                    var badgeImg = categoryBadgeText.transform.parent != null
+                        ? categoryBadgeText.transform.parent.GetComponent<Image>()
+                        : null;
+                    if (item.Category == Core.ItemCategory.Herbal)
+                    {
+                        if (badgeImg != null) badgeImg.color = theme.badgeHerbalBg;
+                        categoryBadgeText.color = theme.badgeHerbalText;
+                    }
+                    else
+                    {
+                        if (badgeImg != null) badgeImg.color = theme.badgeP3KBg;
+                        categoryBadgeText.color = theme.badgeP3KText;
+                    }
+                }
             }
             if (basicUsageText != null)
             {
@@ -114,7 +132,7 @@ namespace ARKlinikNusantara.UI
             }
             if (limitationWarningText != null)
             {
-                limitationWarningText.text = $"<b>[PENTING] Kapan Tidak Cukup / Harus ke Dokter:</b>\n{item.LimitationWarning}";
+                limitationWarningText.text = $"<b>Kapan Tidak Cukup / Harus ke Dokter:</b>\n{item.LimitationWarning}";
             }
             if (realWorldUsageText != null)
             {

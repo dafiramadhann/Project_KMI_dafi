@@ -31,6 +31,8 @@ namespace ARKlinikNusantara.UI
         [Header("Elemen Visual Profil Pasien & Tanda Vital")]
         [SerializeField] private Image patientAvatarImage;
         [SerializeField] private TextMeshProUGUI vitalSignsText;
+        [SerializeField] private GameObject caseBadgePill;
+        [SerializeField] private TextMeshProUGUI caseBadgePillText;
         [SerializeField] private Image stepProgressFillBar;
 
         [Header("Sub-Panel Mode Penanganan & Penempatan")]
@@ -667,10 +669,7 @@ namespace ARKlinikNusantara.UI
         /// </summary>
         public void ShowExaminationTip(string tip)
         {
-            if (vitalSignsText != null)
-            {
-                vitalSignsText.text = tip;
-            }
+            ApplyVitalSignsDisplay(tip);
 
             if (caseDescriptionText != null)
             {
@@ -724,10 +723,7 @@ namespace ARKlinikNusantara.UI
                 }
             }
 
-            if (vitalSignsText != null)
-            {
-                vitalSignsText.text = patientCase.InitialVitalSigns;
-            }
+            ApplyVitalSignsDisplay(patientCase.InitialVitalSigns);
 
             int totalSteps = patientCase.RequiredTreatmentSteps != null ? patientCase.RequiredTreatmentSteps.Count : 1;
             UpdateProgressIndicator(0, totalSteps);
@@ -999,8 +995,72 @@ namespace ARKlinikNusantara.UI
             if (treatmentController == null) treatmentController = FindAnyObjectByType<PatientTreatmentController>();
             if (treatmentController != null && treatmentController.CurrentCase != null)
             {
-                vitalSignsText.text = treatmentController.CurrentCase.GetVitalSignsForStep(stepIndex);
+                ApplyVitalSignsDisplay(treatmentController.CurrentCase.GetVitalSignsForStep(stepIndex));
                 UpdateClinicResponsiveLayout();
+            }
+        }
+
+        private void ApplyVitalSignsDisplay(string rawText)
+        {
+            string tagText;
+            string cleanBody;
+            ExtractBracketTag(rawText, out tagText, out cleanBody);
+
+            if (vitalSignsText != null)
+            {
+                vitalSignsText.text = cleanBody;
+            }
+
+            if (caseBadgePill == null)
+            {
+                var found = FindSafeChild("TopHeaderCard/VitalRow/CaseCategoryPill");
+                if (found != null) caseBadgePill = found.gameObject;
+            }
+
+            if (caseBadgePillText == null && caseBadgePill != null)
+            {
+                caseBadgePillText = caseBadgePill.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
+
+            if (caseBadgePill != null)
+            {
+                bool hasTag = !string.IsNullOrEmpty(tagText);
+                caseBadgePill.SetActive(hasTag);
+                if (hasTag && caseBadgePillText != null)
+                {
+                    caseBadgePillText.text = tagText;
+                }
+            }
+        }
+
+        public static void ExtractBracketTag(string rawText, out string tagText, out string cleanBody)
+        {
+            tagText = string.Empty;
+            cleanBody = rawText ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(cleanBody)) return;
+
+            string trimmed = cleanBody.TrimStart();
+            bool hadLeadingBold = false;
+            if (trimmed.StartsWith("<b>", System.StringComparison.OrdinalIgnoreCase))
+            {
+                hadLeadingBold = true;
+                trimmed = trimmed.Substring(3).TrimStart();
+            }
+
+            if (trimmed.StartsWith("["))
+            {
+                int closeIdx = trimmed.IndexOf(']');
+                if (closeIdx > 1)
+                {
+                    string rawTag = trimmed.Substring(1, closeIdx - 1).Trim();
+                    string remainder = trimmed.Substring(closeIdx + 1).TrimStart();
+                    if (!string.IsNullOrEmpty(rawTag))
+                    {
+                        var info = System.Globalization.CultureInfo.InvariantCulture.TextInfo;
+                        tagText = info.ToTitleCase(rawTag.ToLowerInvariant());
+                        cleanBody = hadLeadingBold ? ("<b>" + remainder) : remainder;
+                    }
+                }
             }
         }
 

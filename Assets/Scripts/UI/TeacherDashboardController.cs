@@ -143,9 +143,17 @@ namespace ARKlinikNusantara.UI
             // 3. Metrik SDG 3 (Kesehatan yang Baik)
             if (sdg3ProcedureAccuracyText != null)
             {
-                float rate = manager.Metrics.correctProcedureRate;
-                string colorCode = rate >= 75f ? "#00e676" : (rate >= 50f ? "#ffea00" : "#ff5252");
-                sdg3ProcedureAccuracyText.text = $"Akurasi Prosedur P3K: <color={colorCode}>{rate:0.0}%</color>";
+                int totalAttempts = manager.Metrics.totalCorrectActions + manager.Metrics.totalMistakesMade;
+                if (totalAttempts <= 0)
+                {
+                    sdg3ProcedureAccuracyText.text = "Akurasi Prosedur P3K: -";
+                }
+                else
+                {
+                    float rate = manager.Metrics.correctProcedureRate;
+                    string colorCode = rate >= 75f ? "#00e676" : (rate >= 50f ? "#ffea00" : "#ff5252");
+                    sdg3ProcedureAccuracyText.text = $"Akurasi Prosedur P3K: <color={colorCode}>{rate:0.0}%</color>";
+                }
             }
 
             if (sdg3CasesCompletedText != null)
