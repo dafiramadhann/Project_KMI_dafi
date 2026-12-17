@@ -47,6 +47,11 @@ namespace ARKlinikNusantara.UI
             EnsureInitialized();
         }
 
+        private void OnEnable()
+        {
+            RefreshEncyclopediaView();
+        }
+
         private void EnsureInitialized()
         {
             if (isInitialized) return;
@@ -73,10 +78,38 @@ namespace ARKlinikNusantara.UI
         public void Show()
         {
             EnsureInitialized();
-            if (panelRoot != null) panelRoot.SetActive(true);
+            bool wasActiveInHierarchy = gameObject.activeInHierarchy;
+            if (panelRoot != null && !panelRoot.activeSelf)
+            {
+                panelRoot.SetActive(true);
+            }
+
+            if (wasActiveInHierarchy || !gameObject.activeInHierarchy)
+            {
+                RefreshEncyclopediaView();
+            }
+        }
+
+        public void RefreshEncyclopediaView()
+        {
+            EnsureInitialized();
             CloseDetail();
+
+            var rootRt = (panelRoot != null ? panelRoot.transform : transform) as RectTransform;
+            Canvas.ForceUpdateCanvases();
+            if (rootRt != null) LayoutRebuilder.ForceRebuildLayoutImmediate(rootRt);
+
             UpdateGridCellSize();
             PopulateGrid();
+
+            if (itemGridContainer is RectTransform gridRt)
+            {
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(gridRt);
+            }
+
+            var scroll = GetComponentInChildren<ScrollRect>(true);
+            if (scroll != null) scroll.verticalNormalizedPosition = 1f;
         }
 
         private void OnRectTransformDimensionsChange()
@@ -96,6 +129,13 @@ namespace ARKlinikNusantara.UI
 
             Canvas.ForceUpdateCanvases();
             float vpW = vpRt.rect.width;
+            if (vpW <= 100f)
+            {
+                var rootRt = (panelRoot != null ? panelRoot.transform : transform) as RectTransform;
+                if (rootRt != null) LayoutRebuilder.ForceRebuildLayoutImmediate(rootRt);
+                Canvas.ForceUpdateCanvases();
+                vpW = vpRt.rect.width;
+            }
             if (vpW <= 100f) return;
 
             float usableW = vpW - grid.padding.horizontal - grid.spacing.x;
@@ -119,11 +159,12 @@ namespace ARKlinikNusantara.UI
             var manager = InventoryEncyclopediaManager.Instance ?? FindAnyObjectByType<InventoryEncyclopediaManager>();
             if (itemGridContainer == null) return;
 
-            // Bersihkan item lama (reverse loop agar tidak terlewati saat mutasi hirarki)
+            // Bersihkan item lama & lepaskan parent segera agar childCount bersih di frame yang sama
             for (int i = itemGridContainer.childCount - 1; i >= 0; i--)
             {
                 var child = itemGridContainer.GetChild(i).gameObject;
                 child.SetActive(false);
+                child.transform.SetParent(null, false);
                 if (Application.isPlaying) Destroy(child);
                 else DestroyImmediate(child);
             }

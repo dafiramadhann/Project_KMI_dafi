@@ -123,7 +123,7 @@ namespace ARKlinikNusantara.UI
             int seconds = Mathf.FloorToInt(totalSec % 60f);
             if (totalPlayTimeText != null)
             {
-                totalPlayTimeText.text = $"Total Waktu Bermain (Sesi Ini): {minutes:D2} menit {seconds:D2} detik";
+                totalPlayTimeText.text = $"{minutes:D2} menit {seconds:D2} detik";
             }
 
             // 2. Metrik SDG 4 (Pendidikan Berkualitas)
@@ -133,12 +133,12 @@ namespace ARKlinikNusantara.UI
 
             if (sdg4MaterialRatioText != null)
             {
-                sdg4MaterialRatioText.text = $"Bahan Dipelajari: {discovered} / {totalItems} Bahan";
+                sdg4MaterialRatioText.text = $"Bahan Dipelajari: {discovered} / {totalItems}";
             }
 
             if (sdg4PercentageText != null)
             {
-                sdg4PercentageText.text = $"Kelengkapan Ensiklopedia: {compPercentage:0.0}%";
+                sdg4PercentageText.text = $"Ensiklopedia: {compPercentage:0.0}%";
             }
 
             // 3. Metrik SDG 3 (Kesehatan yang Baik)
@@ -153,13 +153,13 @@ namespace ARKlinikNusantara.UI
                 {
                     float rate = manager.Metrics.correctProcedureRate;
                     string colorCode = rate >= 75f ? "#1E6B43" : (rate >= 50f ? "#8A5600" : "#991B1B");
-                    sdg3ProcedureAccuracyText.text = $"Akurasi Prosedur P3K: <color={colorCode}>{rate:0.0}%</color>";
+                    sdg3ProcedureAccuracyText.text = $"Akurasi: <color={colorCode}>{rate:0.0}%</color>";
                 }
             }
 
             if (sdg3CasesCompletedText != null)
             {
-                sdg3CasesCompletedText.text = $"Kasus Ditangani Tepat: {manager.Metrics.casesHandledCorrectly}";
+                sdg3CasesCompletedText.text = $"Ditangani Tepat: {manager.Metrics.casesHandledCorrectly}";
             }
 
             // 4. Daftar Kesalahan Penanganan Medis yang Sempat Dipilih

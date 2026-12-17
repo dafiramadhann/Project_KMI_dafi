@@ -149,24 +149,91 @@ namespace ARKlinikNusantara.UI
         private void PositionPointerOnScreenEdge(Vector3 viewportPos, Vector3 targetWorldPos, bool isBehind)
         {
             // Jika objek berada di belakang kamera, balikkan koordinat proyeksi
-            Vector2 screenPoint;
             if (isBehind)
             {
                 viewportPos.x = 1f - viewportPos.x;
                 viewportPos.y = 1f - viewportPos.y;
             }
 
-            screenPoint = new Vector2(viewportPos.x * Screen.width, viewportPos.y * Screen.height);
-
-            // Hitung posisi relatif terhadap pusat layar
+            Vector2 screenPoint = new Vector2(viewportPos.x * Screen.width, viewportPos.y * Screen.height);
             Vector2 screenCenter = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
             Vector2 dirFromCenter = (screenPoint - screenCenter).normalized;
 
-            // Clamp posisi pointer di pinggir layar dengan padding
-            float clampedX = Mathf.Clamp(screenPoint.x, screenEdgePadding, Screen.width - screenEdgePadding);
-            float clampedY = Mathf.Clamp(screenPoint.y, screenEdgePadding, Screen.height - screenEdgePadding);
+            RectTransform parentRt = pointerRoot.parent as RectTransform;
+            if (parentRt != null)
+            {
+                Canvas parentCanvas = GetComponentInParent<Canvas>();
+                Camera uiCam = (parentCanvas != null && parentCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                    ? parentCanvas.worldCamera
+                    : null;
 
-            pointerRoot.position = new Vector3(clampedX, clampedY, 0f);
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt, screenPoint, uiCam, out Vector2 localPoint))
+                {
+                    localPoint = dirFromCenter * 400f;
+                }
+
+                // Ukur lebar/tinggi penuh termasuk anak DistanceBadge agar tidak terpotong di tepi kanan/kiri
+                float rootW = pointerRoot.rect.width;
+                float badgeW = 0f;
+                float topExtent = pointerRoot.rect.height * 0.5f;
+                float bottomExtent = pointerRoot.rect.height * 0.5f;
+
+                var badgeT = pointerRoot.Find("DistanceBadge") as RectTransform;
+                if (badgeT != null)
+                {
+                    badgeW = badgeT.rect.width;
+                    float bTop = badgeT.anchoredPosition.y + badgeT.rect.height * (1f - badgeT.pivot.y);
+                    float bBottom = badgeT.anchoredPosition.y - badgeT.rect.height * badgeT.pivot.y;
+                    topExtent = Mathf.Max(topExtent, bTop);
+                    bottomExtent = Mathf.Max(bottomExtent, -bBottom);
+                }
+
+                float halfW = Mathf.Max(rootW, badgeW) * 0.5f + 18f;
+                Rect safeRect = parentRt.rect;
+
+                // Cari batas aman vertikal di antara HUD atas (ExploreTopCard) & kontrol bawah (ExploreRotationControls)
+                float minY = safeRect.yMin + bottomExtent + 250f;
+                float maxY = safeRect.yMax - topExtent - 210f;
+
+                var rotCtrl = parentRt.Find("ExploreRotationControls") as RectTransform;
+                if (rotCtrl != null && rotCtrl.gameObject.activeInHierarchy)
+                {
+                    float topOfRot = safeRect.yMin + rotCtrl.anchoredPosition.y + rotCtrl.rect.height * (1f - rotCtrl.pivot.y);
+                    minY = Mathf.Max(minY, topOfRot + bottomExtent + 18f);
+                }
+                var topCard = parentRt.Find("ExploreTopCard") as RectTransform;
+                if (topCard != null && topCard.gameObject.activeInHierarchy)
+                {
+                    float bottomOfTop = safeRect.yMax + topCard.anchoredPosition.y - topCard.rect.height * topCard.pivot.y;
+                    maxY = Mathf.Min(maxY, bottomOfTop - topExtent - 18f);
+                }
+
+                if (minY > maxY)
+                {
+                    float mid = (safeRect.yMin + safeRect.yMax) * 0.5f;
+                    minY = mid;
+                    maxY = mid;
+                }
+
+                float minX = safeRect.xMin + halfW;
+                float maxX = safeRect.xMax - halfW;
+                if (minX > maxX)
+                {
+                    float midX = (safeRect.xMin + safeRect.xMax) * 0.5f;
+                    minX = midX;
+                    maxX = midX;
+                }
+
+                localPoint.x = Mathf.Clamp(localPoint.x, minX, maxX);
+                localPoint.y = Mathf.Clamp(localPoint.y, minY, maxY);
+                pointerRoot.anchoredPosition = localPoint;
+            }
+            else
+            {
+                float clampedX = Mathf.Clamp(screenPoint.x, screenEdgePadding, Screen.width - screenEdgePadding);
+                float clampedY = Mathf.Clamp(screenPoint.y, screenEdgePadding, Screen.height - screenEdgePadding);
+                pointerRoot.position = new Vector3(clampedX, clampedY, 0f);
+            }
 
             // Rotasikan panah mengikuti sudut relatif
             float angle = Mathf.Atan2(dirFromCenter.y, dirFromCenter.x) * Mathf.Rad2Deg;
@@ -182,6 +249,9 @@ namespace ARKlinikNusantara.UI
         private void UpdateDistanceHintText(Vector3 targetWorldPos)
         {
             if (distanceHintText == null) return;
+            if (itemTracker == null) itemTracker = FindAnyObjectByType<ARItemTracker>();
+            if (arCamera == null) arCamera = Camera.main;
+            if (itemTracker == null || arCamera == null) return;
 
             float distance = itemTracker.DistanceToNearest;
 

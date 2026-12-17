@@ -151,7 +151,12 @@ namespace ARKlinikNusantara.Managers
                 WireButton(mainMenuPanel, "Btn_TanganiPasien", () => ChangeState(GameFlowState.ClinicMode));
                 WireButton(mainMenuPanel, "Btn_Ensiklopedia", () =>
                 {
-                    if (encyclopediaPanel != null) encyclopediaPanel.SetActive(true);
+                    if (encyclopediaPanel != null)
+                    {
+                        var encyUi = encyclopediaPanel.GetComponent<ARKlinikNusantara.UI.EncyclopediaUI>();
+                        if (encyUi != null) encyUi.Show();
+                        else encyclopediaPanel.SetActive(true);
+                    }
                 });
                 WireButton(mainMenuPanel, "Btn_LaporanGuru", () => ChangeState(GameFlowState.SessionSummary));
             }
@@ -174,7 +179,12 @@ namespace ARKlinikNusantara.Managers
 
             if (encyclopediaPanel != null)
             {
-                WireButton(encyclopediaPanel, "Btn_CloseEncy", () => encyclopediaPanel.SetActive(false));
+                WireButton(encyclopediaPanel, "Btn_CloseEncy", () =>
+                {
+                    var encyUi = encyclopediaPanel.GetComponent<ARKlinikNusantara.UI.EncyclopediaUI>();
+                    if (encyUi != null) encyUi.Hide();
+                    else encyclopediaPanel.SetActive(false);
+                });
             }
 
             if (sessionSummaryPanel != null)

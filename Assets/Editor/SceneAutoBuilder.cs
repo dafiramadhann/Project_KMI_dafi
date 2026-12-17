@@ -994,7 +994,7 @@ namespace ARKlinikNusantara.EditorScripts
             GameObject radarPointer = new GameObject("RadarPointer", typeof(RectTransform), typeof(CanvasRenderer), typeof(CanvasGroup));
             radarPointer.transform.SetParent(exploreSafe.transform, false);
             var rpRect = radarPointer.GetComponent<RectTransform>();
-            rpRect.sizeDelta = new Vector2(170f, 170f);
+            rpRect.sizeDelta = new Vector2(280f, 180f);
             var rpCg = radarPointer.GetComponent<CanvasGroup>();
             rpCg.alpha = 0f;
 
@@ -1002,7 +1002,7 @@ namespace ARKlinikNusantara.EditorScripts
             GameObject arrowObj = new GameObject("ArrowIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             arrowObj.transform.SetParent(radarPointer.transform, false);
             var arrRt = arrowObj.GetComponent<RectTransform>();
-            arrRt.anchoredPosition = new Vector2(0f, 32f);
+            arrRt.anchoredPosition = new Vector2(0f, 46f);
             arrRt.sizeDelta = new Vector2(68f, 68f);
             var arrImg = arrowObj.GetComponent<Image>();
             Sprite arrowSp = Resources.Load<Sprite>("UI/ui_radar_arrow");
@@ -1011,19 +1011,24 @@ namespace ARKlinikNusantara.EditorScripts
             arrImg.color = theme.primaryButtonBg;
             arrImg.raycastTarget = false;
 
-            // Badge Jarak C-1 (Pill Putih Hangat)
-            GameObject distCard = CreateUIPanel(radarPointer.transform, "DistanceBadge", theme.surfaceCardCream, "ui_pill_flat");
+            // Badge Jarak C-1 (Pill Putih Hangat cukup lebar untuk 2 baris 28 px tanpa meluber)
+            GameObject distCard = CreateUIPanel(radarPointer.transform, "DistanceBadge", theme.surfaceCardCream, "ui_card_cream");
             var distCardRt = distCard.GetComponent<RectTransform>();
             distCardRt.anchorMin = new Vector2(0.5f, 0.5f);
             distCardRt.anchorMax = new Vector2(0.5f, 0.5f);
             distCardRt.pivot = new Vector2(0.5f, 0.5f);
-            distCardRt.anchoredPosition = new Vector2(0f, -34f);
-            distCardRt.sizeDelta = new Vector2(190f, 56f);
+            distCardRt.anchoredPosition = new Vector2(0f, -38f);
+            distCardRt.sizeDelta = new Vector2(280f, 88f);
             var distCardImg = distCard.GetComponent<Image>();
             if (distCardImg != null) distCardImg.raycastTarget = false;
 
-            var radarDistText = CreateText(distCard.transform, "DistanceText", "1.2 m", 28f, Vector2.zero, new Vector2(178f, 48f), theme.primaryText);
-            radarDistText.GetComponent<TextMeshProUGUI>().fontStyle = FontStyles.Bold;
+            var radarDistText = CreateText(distCard.transform, "DistanceText", "Daun Sirih\n1.2 m di kananmu", 28f, Vector2.zero, new Vector2(256f, 76f), theme.primaryText);
+            var rdtTmp = radarDistText.GetComponent<TextMeshProUGUI>();
+            rdtTmp.fontStyle = FontStyles.Bold;
+            rdtTmp.textWrappingMode = TextWrappingModes.Normal;
+            rdtTmp.enableAutoSizing = true;
+            rdtTmp.fontSizeMin = 22f;
+            rdtTmp.fontSizeMax = 28f;
 
             var exploreUI = exploreHUD.AddComponent<ExplorationModeUI>();
             SetPrivateField(exploreUI, "backToMainMenuButton", btnBackExplore.GetComponent<Button>());
@@ -2354,8 +2359,8 @@ namespace ARKlinikNusantara.EditorScripts
             sgVlg.childForceExpandWidth = true;
             sgVlg.childForceExpandHeight = false;
             var sgLe = statsGrid.GetComponent<LayoutElement>();
-            sgLe.minHeight = 256f;
-            sgLe.preferredHeight = 276f;
+            sgLe.minHeight = 316f;
+            sgLe.preferredHeight = 344f;
             sgLe.flexibleHeight = 0f;
 
             GameObject CreateStatsRow(string rowName)
@@ -2369,8 +2374,8 @@ namespace ARKlinikNusantara.EditorScripts
                 rowHlg.childForceExpandWidth = true;
                 rowHlg.childForceExpandHeight = true;
                 var rowLe = row.GetComponent<LayoutElement>();
-                rowLe.minHeight = 122f;
-                rowLe.preferredHeight = 132f;
+                rowLe.minHeight = 152f;
+                rowLe.preferredHeight = 166f;
                 rowLe.flexibleHeight = 0f;
                 return row;
             }
@@ -2392,8 +2397,8 @@ namespace ARKlinikNusantara.EditorScripts
             {
                 GameObject card = CreateUIPanel(rowParent, cardName, bgColor, "ui_card_cream");
                 var v = card.AddComponent<VerticalLayoutGroup>();
-                v.padding = new RectOffset(14, 14, 12, 12);
-                v.spacing = 6f;
+                v.padding = new RectOffset(14, 14, 14, 14);
+                v.spacing = 8f;
                 v.childAlignment = TextAnchor.MiddleCenter;
                 v.childControlWidth = true;
                 v.childControlHeight = true;
@@ -2429,7 +2434,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             var (txtSdg4Ratio, txtSdg4Pct) = CreateTeacherStatCard(
                 rowTop.transform, "Card_SDG4", theme.softGreenPlate,
-                "Bahan: 0 / 10", 30f, theme.successTextGreen, true,
+                "Bahan Dipelajari: 0 / 10", 28f, theme.successTextGreen, true,
                 "Ensiklopedia: 0.0%", 28f, theme.primaryText, false, "Ratio", "Pct");
 
             var (_, txtSdg3Acc) = CreateTeacherStatCard(
