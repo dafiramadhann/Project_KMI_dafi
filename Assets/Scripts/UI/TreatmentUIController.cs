@@ -634,33 +634,47 @@ namespace ARKlinikNusantara.UI
 
         private void UpdateFilterTabVisuals()
         {
-            Sprite pillSprite = Resources.Load<Sprite>("UI/ui_badge_pill");
+            var theme = UIThemeData.LoadDefault();
+            Sprite pillSprite = (theme != null && theme.pillFlatSprite != null) ? theme.pillFlatSprite : Resources.Load<Sprite>("UI/ui_pill_flat");
+            Color inactiveBg = theme != null ? theme.surfaceCardCream : new Color(1.000f, 0.992f, 0.969f, 1f);
+            Color inactiveTxt = theme != null ? theme.primaryText : new Color(0.176f, 0.227f, 0.353f, 1f);
+            Color activeTxt = theme != null ? theme.pureWhite : Color.white;
+
             if (tabAllBtn != null)
             {
+                bool active = currentFilter == DrawerCategoryFilter.All;
                 var img = tabAllBtn.GetComponent<Image>();
                 if (img != null)
                 {
                     if (pillSprite != null) { img.sprite = pillSprite; img.type = Image.Type.Sliced; }
-                    img.color = currentFilter == DrawerCategoryFilter.All ? new Color(0.24f, 0.40f, 0.65f, 1f) : new Color(0.12f, 0.18f, 0.28f, 0.85f);
+                    img.color = active ? (theme != null ? theme.neutralNavyButtonBg : new Color(0.176f, 0.227f, 0.353f, 1f)) : inactiveBg;
                 }
+                var tmp = tabAllBtn.GetComponentInChildren<TextMeshProUGUI>();
+                if (tmp != null) tmp.color = active ? activeTxt : inactiveTxt;
             }
             if (tabHerbalBtn != null)
             {
+                bool active = currentFilter == DrawerCategoryFilter.Herbal;
                 var img = tabHerbalBtn.GetComponent<Image>();
                 if (img != null)
                 {
                     if (pillSprite != null) { img.sprite = pillSprite; img.type = Image.Type.Sliced; }
-                    img.color = currentFilter == DrawerCategoryFilter.Herbal ? new Color(0.16f, 0.58f, 0.30f, 1f) : new Color(0.08f, 0.24f, 0.14f, 0.85f);
+                    img.color = active ? (theme != null ? theme.badgeHerbalBg : new Color(0.133f, 0.471f, 0.290f, 1f)) : inactiveBg;
                 }
+                var tmp = tabHerbalBtn.GetComponentInChildren<TextMeshProUGUI>();
+                if (tmp != null) tmp.color = active ? activeTxt : inactiveTxt;
             }
             if (tabP3KBtn != null)
             {
+                bool active = currentFilter == DrawerCategoryFilter.P3K;
                 var img = tabP3KBtn.GetComponent<Image>();
                 if (img != null)
                 {
                     if (pillSprite != null) { img.sprite = pillSprite; img.type = Image.Type.Sliced; }
-                    img.color = currentFilter == DrawerCategoryFilter.P3K ? new Color(0.18f, 0.45f, 0.78f, 1f) : new Color(0.10f, 0.22f, 0.40f, 0.85f);
+                    img.color = active ? (theme != null ? theme.badgeP3KBg : new Color(0.102f, 0.498f, 0.447f, 1f)) : inactiveBg;
                 }
+                var tmp = tabP3KBtn.GetComponentInChildren<TextMeshProUGUI>();
+                if (tmp != null) tmp.color = active ? activeTxt : inactiveTxt;
             }
         }
 
@@ -681,8 +695,9 @@ namespace ARKlinikNusantara.UI
 
         private System.Collections.IEnumerator FlashTextNotice(TextMeshProUGUI tmp)
         {
+            var theme = UIThemeData.LoadDefault();
             Color origColor = tmp.color;
-            tmp.color = new Color(1.0f, 0.90f, 0.35f);
+            tmp.color = theme != null ? theme.amberTextDark : new Color(0.541f, 0.337f, 0f, 1f);
             yield return new WaitForSeconds(2.0f);
             tmp.color = origColor;
         }
@@ -820,12 +835,20 @@ namespace ARKlinikNusantara.UI
             if (btn == null) return;
 
             bool isSelected = targetCond == activeCond;
+            var theme = UIThemeData.LoadDefault();
             var img = btn.GetComponent<Image>();
             if (img != null)
             {
                 img.color = isSelected
-                    ? new Color(0.18f, 0.62f, 0.42f, 1f)
-                    : new Color(0.14f, 0.22f, 0.34f, 0.90f);
+                    ? (theme != null ? theme.primaryButtonBg : new Color(0.102f, 0.498f, 0.447f, 1f))
+                    : (theme != null ? theme.softTealPlate : new Color(0.902f, 0.969f, 0.957f, 1f));
+            }
+            var btnTxt = btn.GetComponentInChildren<TextMeshProUGUI>();
+            if (btnTxt != null)
+            {
+                btnTxt.color = isSelected
+                    ? (theme != null ? theme.pureWhite : Color.white)
+                    : (theme != null ? theme.primaryText : new Color(0.176f, 0.227f, 0.353f, 1f));
             }
 
             btn.onClick.RemoveAllListeners();
@@ -875,23 +898,16 @@ namespace ARKlinikNusantara.UI
         private void UpdateDrawerSelectedCardHighlight(GameObject selectedBtnObj)
         {
             if (drawerItemContainer == null) return;
+            var theme = UIThemeData.LoadDefault();
+            Color selectedBg = theme != null ? theme.softYellowPlate : new Color(1.000f, 0.973f, 0.882f, 1f);
+            Color normalBg = theme != null ? theme.surfaceCardCream : new Color(1.000f, 0.992f, 0.969f, 1f);
             for (int i = 0; i < drawerItemContainer.childCount; i++)
             {
                 var child = drawerItemContainer.GetChild(i).gameObject;
                 var img = child.GetComponent<Image>();
                 if (img == null) continue;
 
-                bool isHerbal = child.name.Contains("sirih") || child.name.Contains("lidah") || child.name.Contains("jahe");
-                if (child == selectedBtnObj)
-                {
-                    img.color = new Color(0.85f, 0.56f, 0.12f, 0.98f); // Sorot Emas Hangat saat dipilih
-                }
-                else
-                {
-                    img.color = isHerbal
-                        ? new Color(0.10f, 0.38f, 0.20f, 0.95f)
-                        : new Color(0.12f, 0.32f, 0.58f, 0.95f);
-                }
+                img.color = (child == selectedBtnObj) ? selectedBg : normalBg;
             }
         }
 
@@ -969,8 +985,9 @@ namespace ARKlinikNusantara.UI
         {
             var rt = stepProgressFillBar.rectTransform;
             float startT = rt.anchorMax.x;
-            Color baseColor = new Color(0.20f, 0.85f, 0.65f, 1f);
-            Color highlightColor = new Color(0.65f, 1f, 0.85f, 1f);
+            var theme = UIThemeData.LoadDefault();
+            Color baseColor = theme != null ? theme.primaryTeal : new Color(0.169f, 0.722f, 0.647f, 1f);
+            Color highlightColor = Color.Lerp(baseColor, theme != null ? theme.pureWhite : Color.white, 0.35f);
 
             yield return ARKlinikNusantara.Utilities.Ease.Tween(0.35f, t =>
             {
@@ -1164,13 +1181,14 @@ namespace ARKlinikNusantara.UI
             var rect = btnObj.GetComponent<RectTransform>();
             rect.sizeDelta = new Vector2(cellWidth, 138f);
 
-            Color baseColor = new Color(0.16f, 0.42f, 0.56f, 0.96f);
-            Color highlightColor = new Color(0.22f, 0.56f, 0.74f, 1f);
-            Color pressedColor = new Color(0.10f, 0.28f, 0.38f, 1f);
+            var theme = UIThemeData.LoadDefault();
+            Color cardBg = theme != null ? theme.surfaceCardCream : new Color(1.000f, 0.992f, 0.969f, 1f);
+            Color textDark = theme != null ? theme.primaryText : new Color(0.176f, 0.227f, 0.353f, 1f);
+            Color subDark = theme != null ? theme.secondaryText : new Color(0.294f, 0.357f, 0.490f, 1f);
 
             var img = btnObj.GetComponent<Image>();
-            img.color = baseColor;
-            Sprite btnSprite = Resources.Load<Sprite>("UI/ui_button_rounded");
+            img.color = cardBg;
+            Sprite btnSprite = (theme != null && theme.cardCreamSprite != null) ? theme.cardCreamSprite : Resources.Load<Sprite>("UI/ui_card_cream");
             if (btnSprite != null)
             {
                 img.sprite = btnSprite;
@@ -1179,10 +1197,10 @@ namespace ARKlinikNusantara.UI
 
             var btn = btnObj.GetComponent<Button>();
             var colors = btn.colors;
-            colors.normalColor = baseColor;
-            colors.highlightedColor = highlightColor;
-            colors.pressedColor = pressedColor;
-            colors.selectedColor = highlightColor;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = Color.Lerp(Color.white, textDark, 0.06f);
+            colors.pressedColor = Color.Lerp(Color.white, textDark, 0.14f);
+            colors.selectedColor = colors.highlightedColor;
             btn.colors = colors;
 
             GameObject iconPlate = new GameObject("IconPlate", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -1195,11 +1213,11 @@ namespace ARKlinikNusantara.UI
             plateRect.sizeDelta = new Vector2(85f, 85f);
 
             var plateImg = iconPlate.GetComponent<Image>();
-            plateImg.color = new Color(0f, 0f, 0f, 0.35f);
-            Sprite darkPlateSprite = Resources.Load<Sprite>("UI/ui_panel_dark");
-            if (darkPlateSprite != null)
+            plateImg.color = theme != null ? theme.softYellowPlate : new Color(1.000f, 0.973f, 0.882f, 1f);
+            Sprite pillSprite = (theme != null && theme.pillFlatSprite != null) ? theme.pillFlatSprite : Resources.Load<Sprite>("UI/ui_pill_flat");
+            if (pillSprite != null)
             {
-                plateImg.sprite = darkPlateSprite;
+                plateImg.sprite = pillSprite;
                 plateImg.type = Image.Type.Sliced;
             }
             plateImg.raycastTarget = false;
@@ -1231,8 +1249,7 @@ namespace ARKlinikNusantara.UI
             badgeRect.sizeDelta = new Vector2(130f, 28f);
 
             var badgeImg = badgePlate.GetComponent<Image>();
-            badgeImg.color = new Color(0.82f, 0.52f, 0.14f, 0.95f);
-            Sprite pillSprite = Resources.Load<Sprite>("UI/ui_badge_pill");
+            badgeImg.color = theme != null ? theme.badgeAksiBg : new Color(1.000f, 0.788f, 0.235f, 1f);
             if (pillSprite != null)
             {
                 badgeImg.sprite = pillSprite;
@@ -1249,11 +1266,12 @@ namespace ARKlinikNusantara.UI
             bTxtRt.offsetMax = Vector2.zero;
 
             var badgeTmp = badgeTxtObj.GetComponent<TextMeshProUGUI>();
+            if (theme != null && theme.mainFont != null) badgeTmp.font = theme.mainFont;
             badgeTmp.text = "AKSI P3K";
             badgeTmp.fontSize = 14f;
             badgeTmp.fontStyle = FontStyles.Bold;
             badgeTmp.alignment = TextAlignmentOptions.Center;
-            badgeTmp.color = new Color(1.0f, 0.95f, 0.78f);
+            badgeTmp.color = theme != null ? theme.badgeAksiText : textDark;
             badgeTmp.raycastTarget = false;
 
             GameObject titleObj = new GameObject("ItemNameText", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -1265,11 +1283,12 @@ namespace ARKlinikNusantara.UI
             titleRect.offsetMax = new Vector2(-12f, 0f);
 
             var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
+            if (theme != null && theme.mainFont != null) titleTmp.font = theme.mainFont;
             titleTmp.text = actionStep.requiredActionLabel;
             titleTmp.fontSize = 20f;
             titleTmp.fontStyle = FontStyles.Bold;
             titleTmp.alignment = TextAlignmentOptions.Left;
-            titleTmp.color = Color.white;
+            titleTmp.color = textDark;
             titleTmp.textWrappingMode = TextWrappingModes.Normal;
             titleTmp.overflowMode = TextOverflowModes.Overflow;
             titleTmp.enableAutoSizing = true;
@@ -1286,6 +1305,7 @@ namespace ARKlinikNusantara.UI
             subRect.offsetMax = new Vector2(-12f, 0f);
 
             var subTmp = subObj.GetComponent<TextMeshProUGUI>();
+            if (theme != null && theme.mainFont != null) subTmp.font = theme.mainFont;
             subTmp.text = "Ketuk untuk lakukan aksi";
             subTmp.fontSize = 16f;
             subTmp.alignment = TextAlignmentOptions.Left;
@@ -1293,7 +1313,7 @@ namespace ARKlinikNusantara.UI
             subTmp.enableAutoSizing = true;
             subTmp.fontSizeMin = 12f;
             subTmp.fontSizeMax = 16f;
-            subTmp.color = new Color(0.95f, 0.90f, 0.75f, 0.95f);
+            subTmp.color = subDark;
             subTmp.raycastTarget = false;
 
             string actId = actionStep.requiredActionId;
@@ -1326,23 +1346,14 @@ namespace ARKlinikNusantara.UI
             rect.sizeDelta = new Vector2(cellWidth, 138f);
 
             bool isHerbal = item.Category == Core.ItemCategory.Herbal;
-
-            // Palet Warna: Hijau Zamrud untuk Herbal, Biru Medis untuk P3K Modern
-            Color baseColor = isHerbal 
-                ? new Color(0.10f, 0.38f, 0.20f, 0.95f) 
-                : new Color(0.12f, 0.32f, 0.58f, 0.95f);
-
-            Color highlightColor = isHerbal
-                ? new Color(0.16f, 0.55f, 0.28f, 1f)
-                : new Color(0.18f, 0.45f, 0.78f, 1f);
-
-            Color pressedColor = isHerbal
-                ? new Color(0.06f, 0.25f, 0.12f, 1f)
-                : new Color(0.08f, 0.20f, 0.40f, 1f);
+            var theme = UIThemeData.LoadDefault();
+            Color cardBg = theme != null ? theme.surfaceCardCream : new Color(1.000f, 0.992f, 0.969f, 1f);
+            Color textDark = theme != null ? theme.primaryText : new Color(0.176f, 0.227f, 0.353f, 1f);
+            Color subDark = theme != null ? theme.secondaryText : new Color(0.294f, 0.357f, 0.490f, 1f);
 
             var img = btnObj.GetComponent<Image>();
-            img.color = baseColor;
-            Sprite btnSprite = Resources.Load<Sprite>("UI/ui_button_rounded");
+            img.color = cardBg;
+            Sprite btnSprite = (theme != null && theme.cardCreamSprite != null) ? theme.cardCreamSprite : Resources.Load<Sprite>("UI/ui_card_cream");
             if (btnSprite != null)
             {
                 img.sprite = btnSprite;
@@ -1351,13 +1362,13 @@ namespace ARKlinikNusantara.UI
 
             var btn = btnObj.GetComponent<Button>();
             var colors = btn.colors;
-            colors.normalColor = baseColor;
-            colors.highlightedColor = highlightColor;
-            colors.pressedColor = pressedColor;
-            colors.selectedColor = highlightColor;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = Color.Lerp(Color.white, textDark, 0.06f);
+            colors.pressedColor = Color.Lerp(Color.white, textDark, 0.14f);
+            colors.selectedColor = colors.highlightedColor;
             btn.colors = colors;
 
-            // 2. Icon Plate di sisi kiri tombol (Rounded Dark Plate)
+            // 2. Icon Plate di sisi kiri tombol (Pill lembut datar C-1)
             GameObject iconPlate = new GameObject("IconPlate", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             iconPlate.transform.SetParent(btnObj.transform, false);
             var plateRect = iconPlate.GetComponent<RectTransform>();
@@ -1368,11 +1379,13 @@ namespace ARKlinikNusantara.UI
             plateRect.sizeDelta = new Vector2(85f, 85f);
 
             var plateImg = iconPlate.GetComponent<Image>();
-            plateImg.color = new Color(0f, 0f, 0f, 0.35f);
-            Sprite darkPlateSprite = Resources.Load<Sprite>("UI/ui_panel_dark");
-            if (darkPlateSprite != null)
+            plateImg.color = isHerbal
+                ? (theme != null ? theme.softGreenPlate : new Color(0.929f, 0.973f, 0.945f, 1f))
+                : (theme != null ? theme.softTealPlate : new Color(0.902f, 0.969f, 0.957f, 1f));
+            Sprite pillSprite = (theme != null && theme.pillFlatSprite != null) ? theme.pillFlatSprite : Resources.Load<Sprite>("UI/ui_pill_flat");
+            if (pillSprite != null)
             {
-                plateImg.sprite = darkPlateSprite;
+                plateImg.sprite = pillSprite;
                 plateImg.type = Image.Type.Sliced;
             }
             plateImg.raycastTarget = false;
@@ -1396,7 +1409,9 @@ namespace ARKlinikNusantara.UI
             }
             else
             {
-                iconImg.color = isHerbal ? new Color(0.3f, 0.85f, 0.4f, 0.8f) : new Color(0.35f, 0.65f, 1f, 0.8f);
+                iconImg.color = isHerbal
+                    ? (theme != null ? theme.badgeHerbalBg : new Color(0.133f, 0.471f, 0.290f, 1f))
+                    : (theme != null ? theme.badgeP3KBg : new Color(0.102f, 0.498f, 0.447f, 1f));
             }
 
             // 3. Pill Badge Kategori di kanan atas (Pill Berisi: HERBAL / P3K MEDIS)
@@ -1410,8 +1425,9 @@ namespace ARKlinikNusantara.UI
             badgeRect.sizeDelta = new Vector2(isHerbal ? 102f : 120f, 28f);
 
             var badgeImg = badgePlate.GetComponent<Image>();
-            badgeImg.color = isHerbal ? new Color(0.12f, 0.45f, 0.22f, 0.95f) : new Color(0.14f, 0.35f, 0.65f, 0.95f);
-            Sprite pillSprite = Resources.Load<Sprite>("UI/ui_badge_pill");
+            badgeImg.color = isHerbal
+                ? (theme != null ? theme.badgeHerbalBg : new Color(0.133f, 0.471f, 0.290f, 1f))
+                : (theme != null ? theme.badgeP3KBg : new Color(0.102f, 0.498f, 0.447f, 1f));
             if (pillSprite != null)
             {
                 badgeImg.sprite = pillSprite;
@@ -1428,11 +1444,14 @@ namespace ARKlinikNusantara.UI
             bTxtRt.offsetMax = Vector2.zero;
 
             var badgeTmp = badgeTxtObj.GetComponent<TextMeshProUGUI>();
+            if (theme != null && theme.mainFont != null) badgeTmp.font = theme.mainFont;
             badgeTmp.text = isHerbal ? "HERBAL" : "P3K MEDIS";
             badgeTmp.fontSize = 14f;
             badgeTmp.fontStyle = FontStyles.Bold;
             badgeTmp.alignment = TextAlignmentOptions.Center;
-            badgeTmp.color = isHerbal ? new Color(0.70f, 1.0f, 0.75f) : new Color(0.75f, 0.92f, 1.0f);
+            badgeTmp.color = isHerbal
+                ? (theme != null ? theme.badgeHerbalText : Color.white)
+                : (theme != null ? theme.badgeP3KText : Color.white);
             badgeTmp.raycastTarget = false;
 
             // 4. Nama Utama Bahan / Alat (Teks Tebal Jelas)
@@ -1445,11 +1464,12 @@ namespace ARKlinikNusantara.UI
             titleRect.offsetMax = new Vector2(-12f, 0f);
 
             var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
+            if (theme != null && theme.mainFont != null) titleTmp.font = theme.mainFont;
             titleTmp.text = item.ItemName;
             titleTmp.fontSize = 20f;
             titleTmp.fontStyle = FontStyles.Bold;
             titleTmp.alignment = TextAlignmentOptions.Left;
-            titleTmp.color = Color.white;
+            titleTmp.color = textDark;
             titleTmp.textWrappingMode = TextWrappingModes.Normal;
             titleTmp.overflowMode = TextOverflowModes.Overflow;
             titleTmp.enableAutoSizing = true;
@@ -1467,6 +1487,7 @@ namespace ARKlinikNusantara.UI
             subRect.offsetMax = new Vector2(-12f, 0f);
 
             var subTmp = subObj.GetComponent<TextMeshProUGUI>();
+            if (theme != null && theme.mainFont != null) subTmp.font = theme.mainFont;
             subTmp.text = item.ShortTagline;
             subTmp.fontSize = 17f;
             subTmp.alignment = TextAlignmentOptions.Left;
@@ -1474,7 +1495,7 @@ namespace ARKlinikNusantara.UI
             subTmp.enableAutoSizing = true;
             subTmp.fontSizeMin = 12f;
             subTmp.fontSizeMax = 17f;
-            subTmp.color = new Color(0.85f, 0.94f, 0.98f, 0.92f);
+            subTmp.color = subDark;
             subTmp.raycastTarget = false;
 
             return btnObj;
@@ -1517,7 +1538,11 @@ namespace ARKlinikNusantara.UI
 
             if (feedbackTitleText != null)
             {
-                feedbackTitleText.text = isSuccess ? $"<color=#00cc66>{title}</color>" : $"<color=#ff4444>{title}</color>";
+                var theme = UIThemeData.LoadDefault();
+                Color titleCol = isSuccess
+                    ? (theme != null ? theme.successTextGreen : new Color(0.118f, 0.420f, 0.263f, 1f))
+                    : (theme != null ? theme.warningTitleRed : new Color(0.600f, 0.106f, 0.106f, 1f));
+                feedbackTitleText.text = $"<color=#{ColorUtility.ToHtmlStringRGB(titleCol)}>{title}</color>";
             }
 
             if (feedbackMessageText != null)

@@ -164,6 +164,8 @@ namespace ARKlinikNusantara.UI
             ghostRectTransform.sizeDelta = new Vector2(115f, 115f);
             ghostRectTransform.localRotation = Quaternion.Euler(0f, 0f, -8f); // Kemiringan pegangan tangan alami
 
+            var theme = UIThemeData.LoadDefault();
+
             // 1. Bayangan lembut di bawah ikon
             GameObject shadowObj = new GameObject("Shadow", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             shadowObj.transform.SetParent(ghostDragObject.transform, false);
@@ -171,9 +173,11 @@ namespace ARKlinikNusantara.UI
             shadowRt.anchoredPosition = new Vector2(4f, -8f);
             shadowRt.sizeDelta = new Vector2(105f, 105f);
             var shadowImg = shadowObj.GetComponent<Image>();
-            shadowImg.color = new Color(0f, 0f, 0f, 0.35f);
+            Color shadowCol = theme != null ? theme.primaryText : new Color(0.176f, 0.227f, 0.353f, 1f);
+            shadowCol.a = 0.22f;
+            shadowImg.color = shadowCol;
             shadowImg.raycastTarget = false;
-            Sprite shadowSp = Resources.Load<Sprite>("UI/ui_panel_dark");
+            Sprite shadowSp = (theme != null && theme.pillFlatSprite != null) ? theme.pillFlatSprite : Resources.Load<Sprite>("UI/ui_pill_flat");
             if (shadowSp != null) { shadowImg.sprite = shadowSp; shadowImg.type = Image.Type.Sliced; }
 
             // 2. Ikon bahan yang sedang dipegang
@@ -195,7 +199,7 @@ namespace ARKlinikNusantara.UI
             }
             else
             {
-                iconImg.color = Color.white;
+                iconImg.color = theme != null ? theme.primaryTeal : new Color(0.169f, 0.722f, 0.647f, 1f);
             }
 
             // Posisikan tepat di layar
