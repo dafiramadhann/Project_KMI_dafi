@@ -61,6 +61,16 @@ namespace ARKlinikNusantara.Data
         public Color softWarningPlate = new Color(0.992f, 0.925f, 0.925f, 1f);
         [Tooltip("Judul Peringatan Medis Merah Tua #991B1B (kontras 7.28:1)")]
         public Color warningTitleRed = new Color(0.600f, 0.106f, 0.106f, 1f);
+        [Tooltip("Teks Label Teal Tua #14665B (kontras >= 6.16:1 pada soft/cream)")]
+        public Color deepTealLabel = new Color(0.078f, 0.400f, 0.357f, 1f);
+        [Tooltip("Teks Hijau Sukses Kontras Tinggi #1E6B43 (kontras >= 5.96:1 pada soft/cream)")]
+        public Color successTextGreen = new Color(0.118f, 0.420f, 0.263f, 1f);
+        [Tooltip("Teks Amber Hangat Gelap #8A5600 (kontras >= 5.79:1 pada yellow/cream)")]
+        public Color amberTextDark = new Color(0.541f, 0.337f, 0.000f, 1f);
+        [Tooltip("Kartu Ensiklopedia Terkunci Krem Hangat #EFE8DA")]
+        public Color lockedCardBg = new Color(0.937f, 0.910f, 0.855f, 1f);
+        [Tooltip("Siluet Ikon Terkunci #8A94A6")]
+        public Color lockedSilhouetteTint = new Color(0.541f, 0.580f, 0.651f, 1f);
         [Tooltip("Garis Pembatas Lembut #D5E0EB")]
         public Color softBorder = new Color(0.835f, 0.878f, 0.922f, 1f);
         [Tooltip("Scrim Overlay Modal")]

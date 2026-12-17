@@ -239,6 +239,11 @@ namespace ARKlinikNusantara.EditorScripts
             theme.softCoralPlate = Hex("#FFF0EB");
             theme.softWarningPlate = Hex("#FDECEC");
             theme.warningTitleRed = Hex("#991B1B");
+            theme.deepTealLabel = Hex("#14665B");
+            theme.successTextGreen = Hex("#1E6B43");
+            theme.amberTextDark = Hex("#8A5600");
+            theme.lockedCardBg = Hex("#EFE8DA");
+            theme.lockedSilhouetteTint = Hex("#8A94A6");
             theme.softBorder = Hex("#D5E0EB");
             theme.modalOverlayScrim = new Color(theme.primaryText.r, theme.primaryText.g, theme.primaryText.b, 0.72f);
 

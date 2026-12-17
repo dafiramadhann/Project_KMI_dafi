@@ -9,6 +9,7 @@ using TMPro;
 namespace ARKlinikNusantara.UI
 {
     using ARKlinikNusantara.Core;
+    using ARKlinikNusantara.Data;
     using ARKlinikNusantara.Managers;
     using ARKlinikNusantara.Storage;
 
@@ -151,7 +152,7 @@ namespace ARKlinikNusantara.UI
                 else
                 {
                     float rate = manager.Metrics.correctProcedureRate;
-                    string colorCode = rate >= 75f ? "#00e676" : (rate >= 50f ? "#ffea00" : "#ff5252");
+                    string colorCode = rate >= 75f ? "#1E6B43" : (rate >= 50f ? "#8A5600" : "#991B1B");
                     sdg3ProcedureAccuracyText.text = $"Akurasi Prosedur P3K: <color={colorCode}>{rate:0.0}%</color>";
                 }
             }
@@ -248,7 +249,10 @@ namespace ARKlinikNusantara.UI
                     list.Add(entry);
                 }
 
-                Sprite cardSprite = Resources.Load<Sprite>("UI/ui_panel_dark");
+                var theme = UIThemeData.LoadDefault();
+                Sprite cardSprite = (theme != null && theme.cardCreamSprite != null)
+                    ? theme.cardCreamSprite
+                    : Resources.Load<Sprite>("UI/ui_card_cream");
 
                 for (int g = 0; g < groupOrder.Count; g++)
                 {
@@ -264,7 +268,7 @@ namespace ARKlinikNusantara.UI
                     groupCard.transform.SetParent(mistakesListContainer, false);
 
                     var bg = groupCard.GetComponent<Image>();
-                    bg.color = new Color(0.14f, 0.19f, 0.30f, 0.92f);
+                    bg.color = theme != null ? theme.surfaceCardCream : Color.white;
                     bg.raycastTarget = false;
                     if (cardSprite != null)
                     {
@@ -273,7 +277,7 @@ namespace ARKlinikNusantara.UI
                     }
 
                     var cardVlg = groupCard.GetComponent<VerticalLayoutGroup>();
-                    cardVlg.padding = new RectOffset(18, 18, 14, 14);
+                    cardVlg.padding = new RectOffset(20, 20, 16, 16);
                     cardVlg.spacing = 10f;
                     cardVlg.childControlWidth = true;
                     cardVlg.childControlHeight = true;
@@ -284,13 +288,14 @@ namespace ARKlinikNusantara.UI
                     cardCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
                     cardCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-                    // Header kasus
+                    // Header kasus (30 px kontras tinggi)
                     GameObject hdrObj = new GameObject("CaseGroupHeader", typeof(RectTransform), typeof(TextMeshProUGUI));
                     hdrObj.transform.SetParent(groupCard.transform, false);
                     var hdrTmp = hdrObj.GetComponent<TextMeshProUGUI>();
-                    hdrTmp.fontSize = 26f;
+                    if (theme != null && theme.mainFont != null) hdrTmp.font = theme.mainFont;
+                    hdrTmp.fontSize = 30f;
                     hdrTmp.fontStyle = FontStyles.Bold;
-                    hdrTmp.color = new Color(1.0f, 0.85f, 0.35f);
+                    hdrTmp.color = theme != null ? theme.primaryText : Color.black;
                     hdrTmp.textWrappingMode = TextWrappingModes.Normal;
                     hdrTmp.overflowMode = TextOverflowModes.Overflow;
                     hdrTmp.raycastTarget = false;
@@ -304,14 +309,15 @@ namespace ARKlinikNusantara.UI
                         GameObject rowObj = new GameObject($"MistakeRow_{k}", typeof(RectTransform), typeof(TextMeshProUGUI));
                         rowObj.transform.SetParent(groupCard.transform, false);
                         var rowTmp = rowObj.GetComponent<TextMeshProUGUI>();
-                        rowTmp.fontSize = 22f;
+                        if (theme != null && theme.mainFont != null) rowTmp.font = theme.mainFont;
+                        rowTmp.fontSize = 32f;
                         rowTmp.lineSpacing = 6f;
-                        rowTmp.color = new Color(0.94f, 0.96f, 0.99f);
+                        rowTmp.color = theme != null ? theme.primaryText : Color.black;
                         rowTmp.textWrappingMode = TextWrappingModes.Normal;
                         rowTmp.overflowMode = TextOverflowModes.Overflow;
                         rowTmp.raycastTarget = false;
                         rowTmp.text = $"• <b>{readableItem}</b> ({entry.count}x)\n" +
-                                      $"   <color=#ff9494>Alasan:</color> {entry.riskExplanation}";
+                                      $"   <color=#991B1B><b>Alasan:</b></color> {entry.riskExplanation}";
                     }
                 }
             }
@@ -446,8 +452,11 @@ namespace ARKlinikNusantara.UI
         {
             if (exportStatusNotificationText != null)
             {
+                var theme = UIThemeData.LoadDefault();
                 exportStatusNotificationText.gameObject.SetActive(true);
-                exportStatusNotificationText.color = isError ? Color.red : new Color(0.1f, 0.9f, 0.3f);
+                exportStatusNotificationText.color = theme != null
+                    ? (isError ? theme.warningTitleRed : theme.successTextGreen)
+                    : (isError ? Color.red : Color.green);
                 exportStatusNotificationText.text = message;
             }
         }

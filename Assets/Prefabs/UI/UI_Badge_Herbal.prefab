@@ -144,7 +144,7 @@ MonoBehaviour:
   m_text: HERBAL ALAMI
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9ce0b4f7e057dcb4e9c40dcfccc0307b, type: 2}
-  m_sharedMaterial: {fileID: -7263028198850783853, guid: 9ce0b4f7e057dcb4e9c40dcfccc0307b, type: 2}
+  m_sharedMaterial: {fileID: 830595723652473029, guid: 9ce0b4f7e057dcb4e9c40dcfccc0307b, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

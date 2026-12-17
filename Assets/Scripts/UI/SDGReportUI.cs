@@ -142,7 +142,7 @@ namespace ARKlinikNusantara.UI
                 }
                 else
                 {
-                    string rateColor = metrics.correctProcedureRate >= 75f ? "#00e676" : (metrics.correctProcedureRate >= 50f ? "#ffea00" : "#ff5252");
+                    string rateColor = metrics.correctProcedureRate >= 75f ? "#1E6B43" : (metrics.correctProcedureRate >= 50f ? "#8A5600" : "#991B1B");
                     sdg3CorrectProcedureRateText.text = $"<b>Akurasi Prosedur P3K:</b> <color={rateColor}>{metrics.correctProcedureRate:0.0}%</color>";
                 }
             }

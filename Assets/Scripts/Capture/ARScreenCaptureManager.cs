@@ -249,8 +249,11 @@ namespace ARKlinikNusantara.Capture
         {
             if (saveStatusNotificationText != null)
             {
+                var theme = ARKlinikNusantara.Data.UIThemeData.LoadDefault();
                 saveStatusNotificationText.gameObject.SetActive(true);
-                saveStatusNotificationText.color = isError ? Color.red : new Color(0.1f, 0.9f, 0.3f);
+                saveStatusNotificationText.color = theme != null
+                    ? (isError ? theme.warningTitleRed : theme.successTextGreen)
+                    : (isError ? Color.red : Color.green);
                 saveStatusNotificationText.text = msg;
             }
         }

@@ -100,7 +100,7 @@ namespace ARKlinikNusantara.UI
 
             float usableW = vpW - grid.padding.horizontal - grid.spacing.x;
             float cellW = Mathf.Clamp(Mathf.Floor(usableW * 0.5f), 260f, 540f);
-            grid.cellSize = new Vector2(cellW, 135f);
+            grid.cellSize = new Vector2(cellW, 176f);
             LayoutRebuilder.ForceRebuildLayoutImmediate(itemGridContainer as RectTransform);
         }
 
@@ -119,10 +119,13 @@ namespace ARKlinikNusantara.UI
             var manager = InventoryEncyclopediaManager.Instance ?? FindAnyObjectByType<InventoryEncyclopediaManager>();
             if (itemGridContainer == null) return;
 
-            // Bersihkan item lama
-            foreach (Transform child in itemGridContainer)
+            // Bersihkan item lama (reverse loop agar tidak terlewati saat mutasi hirarki)
+            for (int i = itemGridContainer.childCount - 1; i >= 0; i--)
             {
-                if (child != null) DestroyImmediate(child.gameObject);
+                var child = itemGridContainer.GetChild(i).gameObject;
+                child.SetActive(false);
+                if (Application.isPlaying) Destroy(child);
+                else DestroyImmediate(child);
             }
 
             IReadOnlyList<ItemData> allItems = manager != null ? manager.AllAvailableItems : null;
@@ -160,24 +163,46 @@ namespace ARKlinikNusantara.UI
 
         private void ConfigureCardView(GameObject cardObj, ItemData item, bool isDiscovered)
         {
+            var theme = UIThemeData.LoadDefault();
             var nameText = cardObj.transform.Find("ItemNameText")?.GetComponent<TextMeshProUGUI>() ?? cardObj.GetComponentInChildren<TextMeshProUGUI>();
-            var iconImg = cardObj.transform.Find("ItemIcon")?.GetComponent<Image>() ?? cardObj.GetComponentInChildren<Image>();
+            var subText = cardObj.transform.Find("SubInfoText")?.GetComponent<TextMeshProUGUI>();
+            var iconImg = (cardObj.transform.Find("IconPlate/ItemIcon") ?? cardObj.transform.Find("ItemIcon"))?.GetComponent<Image>();
+            var plateImg = cardObj.transform.Find("IconPlate")?.GetComponent<Image>();
+            var cardImg = cardObj.GetComponent<Image>();
             var btn = cardObj.GetComponent<Button>();
+
+            if (cardImg != null && theme != null)
+            {
+                cardImg.color = isDiscovered ? theme.surfaceCardCream : theme.lockedCardBg;
+            }
+            if (plateImg != null && theme != null)
+            {
+                plateImg.color = isDiscovered ? theme.backgroundCream : theme.surfaceCardCream;
+            }
 
             if (nameText != null)
             {
                 nameText.text = isDiscovered ? item.ItemName : "Belum Ditemukan";
+                if (theme != null) nameText.color = theme.primaryText;
+            }
+
+            if (subText != null)
+            {
+                subText.text = isDiscovered ? "Ketuk untuk info >" : "Cari di Mode AR";
+                if (theme != null) subText.color = theme.secondaryText;
             }
 
             if (iconImg != null)
             {
-                if (item.Icon != null)
+                Sprite sp = item.Icon != null ? item.Icon : Resources.Load<Sprite>($"Icons/icon_{item.Id}");
+                if (sp != null)
                 {
-                    iconImg.sprite = item.Icon;
+                    iconImg.sprite = sp;
+                    iconImg.preserveAspect = true;
                 }
 
-                // Siluet abu-abu jika belum ditemukan, warna penuh jika sudah ditemukan
-                iconImg.color = isDiscovered ? unlockedColor : lockedSilhouetteColor;
+                Color lockedTint = theme != null ? theme.lockedSilhouetteTint : lockedSilhouetteColor;
+                iconImg.color = isDiscovered ? unlockedColor : lockedTint;
             }
 
             if (btn != null)
@@ -204,19 +229,30 @@ namespace ARKlinikNusantara.UI
         {
             if (item == null || detailPanelRoot == null) return;
 
+            var theme = UIThemeData.LoadDefault();
             detailPanelRoot.SetActive(true);
-            var card = detailPanelRoot.transform.Find("Card") ?? detailPanelRoot.transform;
+            var card = detailPanelRoot.transform.Find("SafeContent/Card")
+                       ?? detailPanelRoot.transform.Find("Card")
+                       ?? detailPanelRoot.transform;
             card.localScale = Vector3.one * 0.90f;
-            StartCoroutine(ARKlinikNusantara.Utilities.Ease.Tween(0.20f, t =>
+            if (Application.isPlaying && gameObject.activeInHierarchy)
             {
-                if (card != null) card.localScale = Vector3.Lerp(Vector3.one * 0.90f, Vector3.one, t);
-            }, ARKlinikNusantara.Utilities.Ease.OutBack, true));
+                StartCoroutine(ARKlinikNusantara.Utilities.Ease.Tween(0.20f, t =>
+                {
+                    if (card != null) card.localScale = Vector3.Lerp(Vector3.one * 0.90f, Vector3.one, t);
+                }, ARKlinikNusantara.Utilities.Ease.OutBack, true));
+            }
+            else
+            {
+                card.localScale = Vector3.one;
+            }
 
             if (detailIcon != null)
             {
-                detailIcon.sprite = item.Icon;
+                Sprite sp = item.Icon != null ? item.Icon : Resources.Load<Sprite>($"Icons/icon_{item.Id}");
+                detailIcon.sprite = sp;
                 detailIcon.color = Color.white;
-                detailIcon.gameObject.SetActive(item.Icon != null);
+                detailIcon.gameObject.SetActive(sp != null);
             }
 
             if (detailNameText != null)
@@ -226,26 +262,52 @@ namespace ARKlinikNusantara.UI
 
             if (detailCategoryText != null)
             {
-                string typeLabel = item.Category == ARKlinikNusantara.Core.ItemCategory.Herbal 
-                    ? "[Herbal Tradisional Nusantara]" 
-                    : "[Peralatan Medis P3K Standar]";
-                detailCategoryText.text = $"<b>Tipe:</b> {typeLabel}";
+                bool isHerbal = item.Category == ARKlinikNusantara.Core.ItemCategory.Herbal;
+                detailCategoryText.text = isHerbal
+                    ? "Tanaman Obat Herbal Nusantara"
+                    : "Alat & Bahan P3K Medis";
+
+                if (theme != null)
+                {
+                    var badgeImg = detailCategoryText.transform.parent != null
+                        ? detailCategoryText.transform.parent.GetComponent<Image>()
+                        : null;
+                    if (isHerbal)
+                    {
+                        if (badgeImg != null) badgeImg.color = theme.badgeHerbalBg;
+                        detailCategoryText.color = theme.badgeHerbalText;
+                    }
+                    else
+                    {
+                        if (badgeImg != null) badgeImg.color = theme.badgeP3KBg;
+                        detailCategoryText.color = theme.badgeP3KText;
+                    }
+                }
             }
 
             if (detailBasicUsageText != null)
             {
-                detailBasicUsageText.text = $"<b>Kegunaan Dasar:</b>\n{item.BasicUsage}";
+                detailBasicUsageText.text = $"<b>Kegunaan:</b>\n{item.BasicUsage}";
             }
 
             if (detailLimitationWarningText != null)
             {
-                detailLimitationWarningText.text = $"<b>[PERINGATAN] Kapan Harus ke Dokter / Puskesmas:</b>\n<color=#ff4444>{item.LimitationWarning}</color>";
+                detailLimitationWarningText.text = $"<b>Kapan Tidak Cukup / Harus ke Dokter:</b>\n{item.LimitationWarning}";
+                if (theme != null) detailLimitationWarningText.color = theme.warningTitleRed;
             }
 
             if (detailRealWorldUsageText != null)
             {
                 string srcInfo = !string.IsNullOrEmpty(item.SourceReference) ? $"\n<i>Sumber: {item.SourceReference}</i>" : "";
                 detailRealWorldUsageText.text = $"<b>Di Dunia Nyata:</b>\n{item.RealWorldUsage}{srcInfo}";
+            }
+
+            var scroll = detailPanelRoot.GetComponentInChildren<ScrollRect>(true);
+            if (scroll != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                if (scroll.content != null) LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);
+                scroll.verticalNormalizedPosition = 1f;
             }
         }
 
@@ -259,34 +321,51 @@ namespace ARKlinikNusantara.UI
 
         private GameObject CreateProceduralCardObject(Transform parent)
         {
+            var theme = UIThemeData.LoadDefault();
             GameObject card = new GameObject("EncyclopediaCard", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             card.transform.SetParent(parent, false);
 
             var cardRt = card.GetComponent<RectTransform>();
-            cardRt.sizeDelta = new Vector2(480f, 135f);
+            cardRt.sizeDelta = new Vector2(480f, 176f);
 
             var img = card.GetComponent<Image>();
-            img.color = new Color(0.12f, 0.18f, 0.28f, 0.95f);
+            img.color = theme != null ? theme.surfaceCardCream : Color.white;
+            Sprite cardSp = (theme != null && theme.buttonTactileSprite != null)
+                ? theme.buttonTactileSprite
+                : Resources.Load<Sprite>("UI/ui_button_tactile");
+            if (cardSp != null)
+            {
+                img.sprite = cardSp;
+                img.type = Image.Type.Sliced;
+            }
 
             var btn = card.GetComponent<Button>();
             var colors = btn.colors;
-            colors.normalColor = new Color(0.12f, 0.18f, 0.28f, 0.95f);
-            colors.highlightedColor = new Color(0.18f, 0.26f, 0.40f, 1f);
-            colors.pressedColor = new Color(0.08f, 0.12f, 0.20f, 1f);
-            colors.disabledColor = new Color(0.08f, 0.10f, 0.15f, 0.6f);
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(0.95f, 0.96f, 0.98f, 1f);
+            colors.pressedColor = new Color(0.86f, 0.90f, 0.94f, 1f);
+            colors.disabledColor = new Color(0.94f, 0.94f, 0.94f, 1f);
             btn.colors = colors;
 
-            // Icon Plate di sebelah kiri
+            // Icon Plate datar terang di sebelah kiri
             GameObject plateObj = new GameObject("IconPlate", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             plateObj.transform.SetParent(card.transform, false);
             var plateRt = plateObj.GetComponent<RectTransform>();
             plateRt.anchorMin = new Vector2(0f, 0.5f);
             plateRt.anchorMax = new Vector2(0f, 0.5f);
             plateRt.pivot = new Vector2(0f, 0.5f);
-            plateRt.anchoredPosition = new Vector2(12f, 0f);
-            plateRt.sizeDelta = new Vector2(96f, 96f);
+            plateRt.anchoredPosition = new Vector2(14f, 0f);
+            plateRt.sizeDelta = new Vector2(102f, 102f);
             var plateImg = plateObj.GetComponent<Image>();
-            plateImg.color = new Color(0.06f, 0.09f, 0.15f, 0.8f);
+            plateImg.color = theme != null ? theme.backgroundCream : new Color(1f, 0.965f, 0.898f, 1f);
+            Sprite plateSp = (theme != null && theme.cardCreamSprite != null)
+                ? theme.cardCreamSprite
+                : Resources.Load<Sprite>("UI/ui_card_cream");
+            if (plateSp != null)
+            {
+                plateImg.sprite = plateSp;
+                plateImg.type = Image.Type.Sliced;
+            }
             plateImg.raycastTarget = false;
 
             // Item Icon di dalam plate
@@ -295,54 +374,53 @@ namespace ARKlinikNusantara.UI
             var iconRt = iconObj.GetComponent<RectTransform>();
             iconRt.anchorMin = Vector2.zero;
             iconRt.anchorMax = Vector2.one;
-            iconRt.offsetMin = new Vector2(6, 6);
-            iconRt.offsetMax = new Vector2(-6, -6);
+            iconRt.offsetMin = new Vector2(6f, 6f);
+            iconRt.offsetMax = new Vector2(-6f, -6f);
             var iconImg = iconObj.GetComponent<Image>();
             iconImg.preserveAspect = true;
             iconImg.raycastTarget = false;
 
-            // Item Name Text
+            // Item Name Text (>= 28 px)
             GameObject textObj = new GameObject("ItemNameText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
             textObj.transform.SetParent(card.transform, false);
             var nameRt = textObj.GetComponent<RectTransform>();
-            nameRt.anchorMin = new Vector2(0f, 0.5f);
+            nameRt.anchorMin = new Vector2(0f, 0.44f);
             nameRt.anchorMax = new Vector2(1f, 1f);
             nameRt.pivot = new Vector2(0f, 0.5f);
-            nameRt.offsetMin = new Vector2(118f, 0f);
-            nameRt.offsetMax = new Vector2(-12f, -8f);
+            nameRt.offsetMin = new Vector2(128f, 0f);
+            nameRt.offsetMax = new Vector2(-12f, -10f);
 
             var text = textObj.GetComponent<TextMeshProUGUI>();
+            if (theme != null && theme.mainFont != null) text.font = theme.mainFont;
             text.alignment = TextAlignmentOptions.MidlineLeft;
-            text.fontSize = 20f;
+            text.fontSize = 30f;
             text.fontStyle = FontStyles.Bold;
             text.textWrappingMode = TextWrappingModes.Normal;
             text.overflowMode = TextOverflowModes.Overflow;
             text.enableAutoSizing = true;
-            text.fontSizeMin = 15f;
-            text.fontSizeMax = 20f;
-            text.color = Color.white;
+            text.fontSizeMin = 28f;
+            text.fontSizeMax = 30f;
+            text.color = theme != null ? theme.primaryText : Color.black;
             text.raycastTarget = false;
 
-            // Sub info / hint text di bawah nama
+            // Sub info text (>= 28 px, navy sekunder #4B5B7D)
             GameObject subObj = new GameObject("SubInfoText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
             subObj.transform.SetParent(card.transform, false);
             var subRt = subObj.GetComponent<RectTransform>();
             subRt.anchorMin = new Vector2(0f, 0f);
-            subRt.anchorMax = new Vector2(1f, 0.5f);
+            subRt.anchorMax = new Vector2(1f, 0.44f);
             subRt.pivot = new Vector2(0f, 0.5f);
-            subRt.offsetMin = new Vector2(118f, 8f);
+            subRt.offsetMin = new Vector2(128f, 10f);
             subRt.offsetMax = new Vector2(-12f, 0f);
 
             var subText = subObj.GetComponent<TextMeshProUGUI>();
+            if (theme != null && theme.mainFont != null) subText.font = theme.mainFont;
             subText.alignment = TextAlignmentOptions.MidlineLeft;
-            subText.fontSize = 16f;
+            subText.fontSize = 28f;
             subText.textWrappingMode = TextWrappingModes.Normal;
             subText.overflowMode = TextOverflowModes.Overflow;
-            subText.enableAutoSizing = true;
-            subText.fontSizeMin = 12f;
-            subText.fontSizeMax = 16f;
-            subText.color = new Color(0.65f, 0.88f, 1.0f, 0.9f);
-            subText.text = "Ketuk untuk membaca khasiat & batasan medis >";
+            subText.color = theme != null ? theme.secondaryText : Color.black;
+            subText.text = "Ketuk untuk info >";
             subText.raycastTarget = false;
 
             return card;

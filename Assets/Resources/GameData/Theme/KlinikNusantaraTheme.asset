@@ -28,6 +28,11 @@ MonoBehaviour:
   softCoralPlate: {r: 1, g: 0.9411765, b: 0.92156863, a: 1}
   softWarningPlate: {r: 0.99215686, g: 0.9254902, b: 0.9254902, a: 1}
   warningTitleRed: {r: 0.6, g: 0.105882354, b: 0.105882354, a: 1}
+  deepTealLabel: {r: 0.078431375, g: 0.4, b: 0.35686275, a: 1}
+  successTextGreen: {r: 0.11764706, g: 0.41960785, b: 0.2627451, a: 1}
+  amberTextDark: {r: 0.5411765, g: 0.3372549, b: 0, a: 1}
+  lockedCardBg: {r: 0.9372549, g: 0.9098039, b: 0.85490197, a: 1}
+  lockedSilhouetteTint: {r: 0.5411765, g: 0.5803922, b: 0.6509804, a: 1}
   softBorder: {r: 0.8352941, g: 0.8784314, b: 0.92156863, a: 1}
   modalOverlayScrim: {r: 0.1764706, g: 0.22745098, b: 0.3529412, a: 0.72}
   primaryButtonBg: {r: 0.101960786, g: 0.49803922, b: 0.44705883, a: 1}
