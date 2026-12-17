@@ -2890,7 +2890,7 @@ namespace ARKlinikNusantara.EditorScripts
             return obj;
         }
 
-        private static GameObject CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Vector2 sizeDelta, Color btnColor, float fontSize = 24, string spriteName = "ui_button_rounded", Color? textColor = null)
+        private static GameObject CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Vector2 sizeDelta, Color btnColor, float fontSize = 24, string spriteName = "ui_button_tactile", Color? textColor = null)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(ARKlinikNusantara.UI.UIButtonFeedback));
             obj.transform.SetParent(parent, false);
@@ -2952,14 +2952,14 @@ namespace ARKlinikNusantara.EditorScripts
             Vector2 sizeDelta,
             Color baseColor,
             Color accentColor,
-            string cardSpriteName = "ui_button_rounded",
-            string iconPlateSpriteName = "ui_panel_dark",
+            string cardSpriteName = "ui_button_tactile",
+            string iconPlateSpriteName = "ui_card_cream",
             Color? iconPlateBgColor = null,
             Color? titleColor = null,
             Color? subtitleColor = null,
             Color? pillBgColor = null,
             Color? pillTextColor = null,
-            string pillSpriteName = "ui_badge_pill")
+            string pillSpriteName = "ui_pill_flat")
         {
             var theme = GetActiveTheme();
             GameObject btnObj = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(ARKlinikNusantara.UI.UIButtonFeedback));
@@ -3008,7 +3008,7 @@ namespace ARKlinikNusantara.EditorScripts
             plateLe.flexibleHeight = 0f;
 
             var plateImg = iconPlate.GetComponent<Image>();
-            plateImg.color = iconPlateBgColor ?? theme.legacyTransparentDark35;
+            plateImg.color = iconPlateBgColor ?? theme.surfaceCardCream;
             Sprite darkPlateSp = Resources.Load<Sprite>($"UI/{iconPlateSpriteName}");
             if (darkPlateSp != null)
             {
@@ -3115,7 +3115,7 @@ namespace ARKlinikNusantara.EditorScripts
             pillLe.flexibleHeight = 0f;
 
             var pillImg = pillObj.GetComponent<Image>();
-            pillImg.color = pillBgColor ?? theme.legacyTransparentDark35;
+            pillImg.color = pillBgColor ?? theme.primaryButtonBg;
             Sprite pillSp = Resources.Load<Sprite>($"UI/{pillSpriteName}");
             if (pillSp != null)
             {
