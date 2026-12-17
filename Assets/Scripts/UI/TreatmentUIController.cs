@@ -70,6 +70,8 @@ namespace ARKlinikNusantara.UI
         private Button tabHerbalBtn;
         private Button tabP3KBtn;
         private bool isDrawerCollapsed = false;
+        private GameObject patientInfoPanel;
+        private Button toggleCaseInfoBtn;
 
         private ItemData activeSelectedItem;
         public ItemData ActiveSelectedItem => activeSelectedItem;
@@ -133,21 +135,47 @@ namespace ARKlinikNusantara.UI
                                  ?? transform.Find("CaseTitleText"))?.GetComponent<TextMeshProUGUI>();
             }
 
+            if (patientInfoPanel == null)
+            {
+                patientInfoPanel = FindSafeChild("TopHeaderCard/PatientInfoPanel")?.gameObject;
+            }
+
             if (caseDescriptionText == null)
             {
-                caseDescriptionText = (FindSafeChild("TopHeaderCard/CaseDescText") ?? transform.Find("CaseDescText"))?.GetComponent<TextMeshProUGUI>();
+                caseDescriptionText = (FindSafeChild("TopHeaderCard/PatientInfoPanel/CaseDescText")
+                                       ?? FindSafeChild("TopHeaderCard/CaseDescText")
+                                       ?? transform.Find("CaseDescText"))?.GetComponent<TextMeshProUGUI>();
+            }
+
+            if (vitalSignsText == null)
+            {
+                vitalSignsText = (FindSafeChild("TopHeaderCard/PatientInfoPanel/VitalSignsText")
+                                  ?? FindSafeChild("TopHeaderCard/VitalRow/VitalSignsText"))?.GetComponent<TextMeshProUGUI>();
             }
 
             if (progressStepText == null)
             {
-                progressStepText = (FindSafeChild("TopHeaderCard/ProgressStepText") ?? transform.Find("ProgressStepText"))?.GetComponent<TextMeshProUGUI>();
+                progressStepText = (FindSafeChild("TopHeaderCard/HeaderMetaRow/ProgressStepText")
+                                    ?? FindSafeChild("TopHeaderCard/ProgressStepText")
+                                    ?? transform.Find("ProgressStepText"))?.GetComponent<TextMeshProUGUI>();
             }
 
             if (backToMainMenuButton == null)
             {
-                backToMainMenuButton = (FindSafeChild("TopHeaderCard/HeaderTopRow/HeaderButtonsRow/Btn_KembaliMenu")
+                backToMainMenuButton = (FindSafeChild("TopHeaderCard/HeaderTopRow/Btn_KembaliMenu")
+                                        ?? FindSafeChild("TopHeaderCard/HeaderTopRow/HeaderButtonsRow/Btn_KembaliMenu")
                                         ?? FindSafeChild("TopHeaderCard/Btn_KembaliMenu")
                                         ?? transform.Find("Btn_KembaliMenu"))?.GetComponent<Button>();
+            }
+
+            if (toggleCaseInfoBtn == null)
+            {
+                toggleCaseInfoBtn = FindSafeChild("TopHeaderCard/HeaderMetaRow/Btn_ToggleCaseInfo")?.GetComponent<Button>();
+            }
+            if (toggleCaseInfoBtn != null)
+            {
+                toggleCaseInfoBtn.onClick.RemoveAllListeners();
+                toggleCaseInfoBtn.onClick.AddListener(TogglePatientInfoPanel);
             }
 
             if (backToMainMenuButton != null)
@@ -217,10 +245,11 @@ namespace ARKlinikNusantara.UI
                     foreach (var tmp in ft.GetComponentsInChildren<TextMeshProUGUI>(true))
                     {
                         tmp.textWrappingMode = TextWrappingModes.NoWrap;
-                        tmp.overflowMode = TextOverflowModes.Ellipsis;
-                        tmp.enableAutoSizing = true;
-                        tmp.fontSizeMin = 11f;
-                        tmp.fontSizeMax = 17f;
+                        tmp.overflowMode = TextOverflowModes.Overflow;
+                        tmp.enableAutoSizing = false;
+                        tmp.fontSize = 28f;
+                        tmp.fontSizeMin = 28f;
+                        tmp.fontSizeMax = 28f;
                         tmp.SetAllDirty();
                         tmp.ForceMeshUpdate();
                     }
@@ -281,6 +310,32 @@ namespace ARKlinikNusantara.UI
             UpdateClinicResponsiveLayout();
         }
 
+        private void TogglePatientInfoPanel()
+        {
+            if (patientInfoPanel == null)
+            {
+                patientInfoPanel = FindSafeChild("TopHeaderCard/PatientInfoPanel")?.gameObject;
+            }
+            if (patientInfoPanel == null) return;
+
+            SetPatientInfoPanelOpen(!patientInfoPanel.activeSelf);
+        }
+
+        private void SetPatientInfoPanelOpen(bool open)
+        {
+            if (patientInfoPanel == null)
+            {
+                patientInfoPanel = FindSafeChild("TopHeaderCard/PatientInfoPanel")?.gameObject;
+            }
+            if (patientInfoPanel == null) return;
+
+            if (patientInfoPanel.activeSelf != open)
+            {
+                patientInfoPanel.SetActive(open);
+                UpdateClinicResponsiveLayout();
+            }
+        }
+
         private void UpdateDrawerToggleButtonLabel()
         {
             if (drawerContainer == null) return;
@@ -288,7 +343,7 @@ namespace ARKlinikNusantara.UI
             var toggleText = toggleBtn != null ? toggleBtn.GetComponentInChildren<TextMeshProUGUI>() : null;
             if (toggleText != null)
             {
-                toggleText.text = isDrawerCollapsed ? "BUKA LACI" : "TUTUP LACI";
+                toggleText.text = isDrawerCollapsed ? "Buka" : "Tutup";
             }
         }
 
@@ -323,12 +378,12 @@ namespace ARKlinikNusantara.UI
                 headerH = Mathf.Max(140f, headerRt.rect.height);
             }
 
-            // 2. Hitung tinggi laci terbuka agar TopHeaderCard + DrawerContainer <= 55% tinggi layar aman
+            // 2. Hitung tinggi laci terbuka agar ruang AR tengah >= 45% di semua rasio (19.5:9 >= 994 px dengan Maskot aktif)
             float maxCombinedBudget = safeH * 0.55f;
-            float targetOpenDrawerH = Mathf.Clamp(safeH * 0.23f, 285f, 385f);
-            float budgetRemainingForDrawer = Mathf.Max(215f, maxCombinedBudget - headerH - 8f);
+            float targetOpenDrawerH = Mathf.Clamp(safeH * 0.18f, 300f, 350f);
+            float budgetRemainingForDrawer = Mathf.Max(260f, maxCombinedBudget - headerH - 8f);
             float drawerOpenH = Mathf.Min(targetOpenDrawerH, budgetRemainingForDrawer);
-            float currentDrawerH = isDrawerCollapsed ? 58f : drawerOpenH;
+            float currentDrawerH = isDrawerCollapsed ? 62f : drawerOpenH;
 
             if (drawerContainer != null)
             {
@@ -383,7 +438,7 @@ namespace ARKlinikNusantara.UI
             float usableW = Mathf.Max(400f, viewportW - horizontalPadding - spacingX);
             float cellW = Mathf.Clamp(Mathf.Floor(usableW * 0.5f), 200f, 560f);
 
-            gridLayout.cellSize = new Vector2(cellW, 126f);
+            gridLayout.cellSize = new Vector2(cellW, 148f);
 
             if (drawerItemContainer is RectTransform gridRt)
             {
@@ -437,7 +492,8 @@ namespace ARKlinikNusantara.UI
                 btnRelocate.onClick.AddListener(RelocateBed);
             }
 
-            var btnPutar = (FindSafeChild("TopHeaderCard/HeaderTopRow/HeaderButtonsRow/Btn_PutarKasur")
+            var btnPutar = (FindSafeChild("TopHeaderCard/HeaderMetaRow/Btn_PutarKasur")
+                            ?? FindSafeChild("TopHeaderCard/HeaderTopRow/HeaderButtonsRow/Btn_PutarKasur")
                             ?? FindSafeChild("TopHeaderCard/Btn_PutarKasur")
                             ?? transform.Find("Btn_PutarKasur"))?.GetComponent<Button>();
             if (btnPutar != null)
@@ -446,7 +502,8 @@ namespace ARKlinikNusantara.UI
                 btnPutar.onClick.AddListener(() => RotateBed(45f));
             }
 
-            var btnRelocateTop = (FindSafeChild("TopHeaderCard/HeaderTopRow/HeaderButtonsRow/Btn_PindahKasur")
+            var btnRelocateTop = (FindSafeChild("TopHeaderCard/HeaderMetaRow/Btn_PindahKasur")
+                                  ?? FindSafeChild("TopHeaderCard/HeaderTopRow/HeaderButtonsRow/Btn_PindahKasur")
                                   ?? FindSafeChild("TopHeaderCard/Btn_PindahKasur"))?.GetComponent<Button>();
             if (btnRelocateTop != null)
             {
@@ -544,9 +601,9 @@ namespace ARKlinikNusantara.UI
             }
             if (herbalCount == 0 && p3kCount == 0) { herbalCount = 3; p3kCount = 7; }
 
-            EnsureTabButtonConfig(tabAllBtn, $"SEMUA BAHAN ({totalCount})");
-            EnsureTabButtonConfig(tabHerbalBtn, $"HERBAL ALAMI ({herbalCount})");
-            EnsureTabButtonConfig(tabP3KBtn, $"P3K MEDIS ({p3kCount})");
+            EnsureTabButtonConfig(tabAllBtn, $"Semua ({totalCount})");
+            EnsureTabButtonConfig(tabHerbalBtn, $"Herbal ({herbalCount})");
+            EnsureTabButtonConfig(tabP3KBtn, $"P3K ({p3kCount})");
 
             var ftRt = tabsRoot != null ? tabsRoot.GetComponent<RectTransform>() : null;
             if (ftRt != null)
@@ -580,18 +637,18 @@ namespace ARKlinikNusantara.UI
             var rtBtn = btn.GetComponent<RectTransform>();
             if (rtBtn != null)
             {
-                if (rtBtn.sizeDelta.x < 100f || rtBtn.sizeDelta.y < 30f)
+                if (rtBtn.sizeDelta.x < 100f || rtBtn.sizeDelta.y < 40f)
                 {
-                    rtBtn.sizeDelta = new Vector2(280f, 44f);
+                    rtBtn.sizeDelta = new Vector2(280f, 48f);
                 }
             }
 
             var le = btn.GetComponent<LayoutElement>();
             if (le == null) le = btn.gameObject.AddComponent<LayoutElement>();
             le.minWidth = 140f;
-            le.minHeight = 44f;
+            le.minHeight = 48f;
             le.preferredWidth = 280f;
-            le.preferredHeight = 44f;
+            le.preferredHeight = 48f;
             le.flexibleWidth = 1f;
             le.flexibleHeight = 0f;
 
@@ -607,13 +664,14 @@ namespace ARKlinikNusantara.UI
                     rt.offsetMax = new Vector2(-6f, -2f);
                 }
                 tmp.textWrappingMode = TextWrappingModes.NoWrap;
-                tmp.overflowMode = TextOverflowModes.Ellipsis;
-                tmp.enableAutoSizing = true;
-                tmp.fontSizeMin = 11f;
-                tmp.fontSizeMax = 17f;
+                tmp.overflowMode = TextOverflowModes.Overflow;
+                tmp.enableAutoSizing = false;
+                tmp.fontSize = 28f;
+                tmp.fontSizeMin = 28f;
+                tmp.fontSizeMax = 28f;
                 tmp.alignment = TextAlignmentOptions.Center;
                 tmp.fontStyle = FontStyles.Bold;
-                if (!string.IsNullOrEmpty(defaultText) && (string.IsNullOrEmpty(tmp.text) || tmp.text.Length > 25))
+                if (!string.IsNullOrEmpty(defaultText))
                 {
                     tmp.text = defaultText;
                 }
@@ -741,6 +799,7 @@ namespace ARKlinikNusantara.UI
             ApplyVitalSignsDisplay(patientCase.InitialVitalSigns);
 
             int totalSteps = patientCase.RequiredTreatmentSteps != null ? patientCase.RequiredTreatmentSteps.Count : 1;
+            SetPatientInfoPanelOpen(false);
             UpdateProgressIndicator(0, totalSteps);
             UpdateClinicResponsiveLayout();
 
@@ -956,9 +1015,14 @@ namespace ARKlinikNusantara.UI
 
         public void UpdateProgressIndicator(int currentStep, int totalSteps)
         {
+            if (currentStep > 0)
+            {
+                SetPatientInfoPanelOpen(false);
+            }
+
             if (progressStepText != null)
             {
-                progressStepText.text = $"Langkah Penanganan: <b>{currentStep} / {totalSteps}</b> (Pilih tindakan di bawah)";
+                progressStepText.text = $"Langkah <b>{currentStep}/{totalSteps}</b>";
                 UpdateClinicResponsiveLayout();
             }
 
@@ -1030,7 +1094,8 @@ namespace ARKlinikNusantara.UI
 
             if (caseBadgePill == null)
             {
-                var found = FindSafeChild("TopHeaderCard/VitalRow/CaseCategoryPill");
+                var found = FindSafeChild("TopHeaderCard/HeaderMetaRow/CaseCategoryPill")
+                            ?? FindSafeChild("TopHeaderCard/VitalRow/CaseCategoryPill");
                 if (found != null) caseBadgePill = found.gameObject;
             }
 
@@ -1179,12 +1244,11 @@ namespace ARKlinikNusantara.UI
             btnObj.transform.SetParent(drawerItemContainer, false);
 
             var rect = btnObj.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(cellWidth, 138f);
+            rect.sizeDelta = new Vector2(cellWidth, 148f);
 
             var theme = UIThemeData.LoadDefault();
             Color cardBg = theme != null ? theme.surfaceCardCream : new Color(1.000f, 0.992f, 0.969f, 1f);
             Color textDark = theme != null ? theme.primaryText : new Color(0.176f, 0.227f, 0.353f, 1f);
-            Color subDark = theme != null ? theme.secondaryText : new Color(0.294f, 0.357f, 0.490f, 1f);
 
             var img = btnObj.GetComponent<Image>();
             img.color = cardBg;
@@ -1209,8 +1273,8 @@ namespace ARKlinikNusantara.UI
             plateRect.anchorMin = new Vector2(0f, 0.5f);
             plateRect.anchorMax = new Vector2(0f, 0.5f);
             plateRect.pivot = new Vector2(0f, 0.5f);
-            plateRect.anchoredPosition = new Vector2(14f, 0f);
-            plateRect.sizeDelta = new Vector2(85f, 85f);
+            plateRect.anchoredPosition = new Vector2(12f, 0f);
+            plateRect.sizeDelta = new Vector2(76f, 76f);
 
             var plateImg = iconPlate.GetComponent<Image>();
             plateImg.color = theme != null ? theme.softYellowPlate : new Color(1.000f, 0.973f, 0.882f, 1f);
@@ -1227,8 +1291,8 @@ namespace ARKlinikNusantara.UI
             var iconRect = iconObj.GetComponent<RectTransform>();
             iconRect.anchorMin = Vector2.zero;
             iconRect.anchorMax = Vector2.one;
-            iconRect.offsetMin = new Vector2(8f, 8f);
-            iconRect.offsetMax = new Vector2(-8f, -8f);
+            iconRect.offsetMin = new Vector2(6f, 6f);
+            iconRect.offsetMax = new Vector2(-6f, -6f);
 
             var iconImg = iconObj.GetComponent<Image>();
             iconImg.raycastTarget = false;
@@ -1242,11 +1306,11 @@ namespace ARKlinikNusantara.UI
             GameObject badgePlate = new GameObject("CategoryBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             badgePlate.transform.SetParent(btnObj.transform, false);
             var badgeRect = badgePlate.GetComponent<RectTransform>();
-            badgeRect.anchorMin = new Vector2(0f, 0.72f);
-            badgeRect.anchorMax = new Vector2(0f, 0.72f);
+            badgeRect.anchorMin = new Vector2(0f, 0.78f);
+            badgeRect.anchorMax = new Vector2(0f, 0.78f);
             badgeRect.pivot = new Vector2(0f, 0.5f);
-            badgeRect.anchoredPosition = new Vector2(112f, 14f);
-            badgeRect.sizeDelta = new Vector2(130f, 28f);
+            badgeRect.anchoredPosition = new Vector2(98f, 0f);
+            badgeRect.sizeDelta = new Vector2(180f, 44f);
 
             var badgeImg = badgePlate.GetComponent<Image>();
             badgeImg.color = theme != null ? theme.badgeAksiBg : new Color(1.000f, 0.788f, 0.235f, 1f);
@@ -1262,13 +1326,17 @@ namespace ARKlinikNusantara.UI
             var bTxtRt = badgeTxtObj.GetComponent<RectTransform>();
             bTxtRt.anchorMin = Vector2.zero;
             bTxtRt.anchorMax = Vector2.one;
-            bTxtRt.offsetMin = Vector2.zero;
-            bTxtRt.offsetMax = Vector2.zero;
+            bTxtRt.offsetMin = new Vector2(6f, 0f);
+            bTxtRt.offsetMax = new Vector2(-6f, 0f);
 
             var badgeTmp = badgeTxtObj.GetComponent<TextMeshProUGUI>();
             if (theme != null && theme.mainFont != null) badgeTmp.font = theme.mainFont;
             badgeTmp.text = "AKSI P3K";
-            badgeTmp.fontSize = 14f;
+            badgeTmp.fontSize = 28f;
+            badgeTmp.fontSizeMin = 28f;
+            badgeTmp.fontSizeMax = 28f;
+            badgeTmp.enableAutoSizing = false;
+            badgeTmp.textWrappingMode = TextWrappingModes.NoWrap;
             badgeTmp.fontStyle = FontStyles.Bold;
             badgeTmp.alignment = TextAlignmentOptions.Center;
             badgeTmp.color = theme != null ? theme.badgeAksiText : textDark;
@@ -1277,44 +1345,24 @@ namespace ARKlinikNusantara.UI
             GameObject titleObj = new GameObject("ItemNameText", typeof(RectTransform), typeof(TextMeshProUGUI));
             titleObj.transform.SetParent(btnObj.transform, false);
             var titleRect = titleObj.GetComponent<RectTransform>();
-            titleRect.anchorMin = new Vector2(0f, 0.30f);
-            titleRect.anchorMax = new Vector2(1f, 0.72f);
-            titleRect.offsetMin = new Vector2(112f, 0f);
-            titleRect.offsetMax = new Vector2(-12f, 0f);
+            titleRect.anchorMin = new Vector2(0f, 0.04f);
+            titleRect.anchorMax = new Vector2(1f, 0.62f);
+            titleRect.offsetMin = new Vector2(98f, 0f);
+            titleRect.offsetMax = new Vector2(-10f, 0f);
 
             var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
             if (theme != null && theme.mainFont != null) titleTmp.font = theme.mainFont;
             titleTmp.text = actionStep.requiredActionLabel;
-            titleTmp.fontSize = 20f;
+            titleTmp.fontSize = 28f;
+            titleTmp.fontSizeMin = 28f;
+            titleTmp.fontSizeMax = 28f;
+            titleTmp.enableAutoSizing = false;
             titleTmp.fontStyle = FontStyles.Bold;
-            titleTmp.alignment = TextAlignmentOptions.Left;
+            titleTmp.alignment = TextAlignmentOptions.MidlineLeft;
             titleTmp.color = textDark;
             titleTmp.textWrappingMode = TextWrappingModes.Normal;
             titleTmp.overflowMode = TextOverflowModes.Overflow;
-            titleTmp.enableAutoSizing = true;
-            titleTmp.fontSizeMin = 14f;
-            titleTmp.fontSizeMax = 20f;
             titleTmp.raycastTarget = false;
-
-            GameObject subObj = new GameObject("SubLabelText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            subObj.transform.SetParent(btnObj.transform, false);
-            var subRect = subObj.GetComponent<RectTransform>();
-            subRect.anchorMin = new Vector2(0f, 0.05f);
-            subRect.anchorMax = new Vector2(1f, 0.32f);
-            subRect.offsetMin = new Vector2(112f, 0f);
-            subRect.offsetMax = new Vector2(-12f, 0f);
-
-            var subTmp = subObj.GetComponent<TextMeshProUGUI>();
-            if (theme != null && theme.mainFont != null) subTmp.font = theme.mainFont;
-            subTmp.text = "Ketuk untuk lakukan aksi";
-            subTmp.fontSize = 16f;
-            subTmp.alignment = TextAlignmentOptions.Left;
-            subTmp.textWrappingMode = TextWrappingModes.NoWrap;
-            subTmp.enableAutoSizing = true;
-            subTmp.fontSizeMin = 12f;
-            subTmp.fontSizeMax = 16f;
-            subTmp.color = subDark;
-            subTmp.raycastTarget = false;
 
             string actId = actionStep.requiredActionId;
             string actLabel = actionStep.requiredActionLabel;
@@ -1343,13 +1391,12 @@ namespace ARKlinikNusantara.UI
             btnObj.transform.SetParent(drawerItemContainer, false);
 
             var rect = btnObj.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(cellWidth, 138f);
+            rect.sizeDelta = new Vector2(cellWidth, 148f);
 
             bool isHerbal = item.Category == Core.ItemCategory.Herbal;
             var theme = UIThemeData.LoadDefault();
             Color cardBg = theme != null ? theme.surfaceCardCream : new Color(1.000f, 0.992f, 0.969f, 1f);
             Color textDark = theme != null ? theme.primaryText : new Color(0.176f, 0.227f, 0.353f, 1f);
-            Color subDark = theme != null ? theme.secondaryText : new Color(0.294f, 0.357f, 0.490f, 1f);
 
             var img = btnObj.GetComponent<Image>();
             img.color = cardBg;
@@ -1375,8 +1422,8 @@ namespace ARKlinikNusantara.UI
             plateRect.anchorMin = new Vector2(0f, 0.5f);
             plateRect.anchorMax = new Vector2(0f, 0.5f);
             plateRect.pivot = new Vector2(0f, 0.5f);
-            plateRect.anchoredPosition = new Vector2(14f, 0f);
-            plateRect.sizeDelta = new Vector2(85f, 85f);
+            plateRect.anchoredPosition = new Vector2(12f, 0f);
+            plateRect.sizeDelta = new Vector2(76f, 76f);
 
             var plateImg = iconPlate.GetComponent<Image>();
             plateImg.color = isHerbal
@@ -1414,15 +1461,15 @@ namespace ARKlinikNusantara.UI
                     : (theme != null ? theme.badgeP3KBg : new Color(0.102f, 0.498f, 0.447f, 1f));
             }
 
-            // 3. Pill Badge Kategori di kanan atas (Pill Berisi: HERBAL / P3K MEDIS)
+            // 3. Pill Badge Kategori di kanan atas (HERBAL / P3K MEDIS >= 28px)
             GameObject badgePlate = new GameObject("CategoryBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             badgePlate.transform.SetParent(btnObj.transform, false);
             var badgeRect = badgePlate.GetComponent<RectTransform>();
-            badgeRect.anchorMin = new Vector2(0f, 0.72f);
-            badgeRect.anchorMax = new Vector2(0f, 0.72f);
+            badgeRect.anchorMin = new Vector2(0f, 0.78f);
+            badgeRect.anchorMax = new Vector2(0f, 0.78f);
             badgeRect.pivot = new Vector2(0f, 0.5f);
-            badgeRect.anchoredPosition = new Vector2(112f, 14f);
-            badgeRect.sizeDelta = new Vector2(isHerbal ? 102f : 120f, 28f);
+            badgeRect.anchoredPosition = new Vector2(98f, 0f);
+            badgeRect.sizeDelta = new Vector2(isHerbal ? 156f : 196f, 44f);
 
             var badgeImg = badgePlate.GetComponent<Image>();
             badgeImg.color = isHerbal
@@ -1440,13 +1487,17 @@ namespace ARKlinikNusantara.UI
             var bTxtRt = badgeTxtObj.GetComponent<RectTransform>();
             bTxtRt.anchorMin = Vector2.zero;
             bTxtRt.anchorMax = Vector2.one;
-            bTxtRt.offsetMin = Vector2.zero;
-            bTxtRt.offsetMax = Vector2.zero;
+            bTxtRt.offsetMin = new Vector2(6f, 0f);
+            bTxtRt.offsetMax = new Vector2(-6f, 0f);
 
             var badgeTmp = badgeTxtObj.GetComponent<TextMeshProUGUI>();
             if (theme != null && theme.mainFont != null) badgeTmp.font = theme.mainFont;
             badgeTmp.text = isHerbal ? "HERBAL" : "P3K MEDIS";
-            badgeTmp.fontSize = 14f;
+            badgeTmp.fontSize = 28f;
+            badgeTmp.fontSizeMin = 28f;
+            badgeTmp.fontSizeMax = 28f;
+            badgeTmp.enableAutoSizing = false;
+            badgeTmp.textWrappingMode = TextWrappingModes.NoWrap;
             badgeTmp.fontStyle = FontStyles.Bold;
             badgeTmp.alignment = TextAlignmentOptions.Center;
             badgeTmp.color = isHerbal
@@ -1454,49 +1505,28 @@ namespace ARKlinikNusantara.UI
                 : (theme != null ? theme.badgeP3KText : Color.white);
             badgeTmp.raycastTarget = false;
 
-            // 4. Nama Utama Bahan / Alat (Teks Tebal Jelas)
+            // 4. Nama Utama Bahan / Alat (28px, maksimal 2 baris tanpa terpotong)
             GameObject titleObj = new GameObject("ItemNameText", typeof(RectTransform), typeof(TextMeshProUGUI));
             titleObj.transform.SetParent(btnObj.transform, false);
             var titleRect = titleObj.GetComponent<RectTransform>();
-            titleRect.anchorMin = new Vector2(0f, 0.30f);
-            titleRect.anchorMax = new Vector2(1f, 0.72f);
-            titleRect.offsetMin = new Vector2(112f, 0f);
-            titleRect.offsetMax = new Vector2(-12f, 0f);
+            titleRect.anchorMin = new Vector2(0f, 0.04f);
+            titleRect.anchorMax = new Vector2(1f, 0.62f);
+            titleRect.offsetMin = new Vector2(98f, 0f);
+            titleRect.offsetMax = new Vector2(-10f, 0f);
 
             var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
             if (theme != null && theme.mainFont != null) titleTmp.font = theme.mainFont;
             titleTmp.text = item.ItemName;
-            titleTmp.fontSize = 20f;
+            titleTmp.fontSize = 28f;
+            titleTmp.fontSizeMin = 28f;
+            titleTmp.fontSizeMax = 28f;
+            titleTmp.enableAutoSizing = false;
             titleTmp.fontStyle = FontStyles.Bold;
-            titleTmp.alignment = TextAlignmentOptions.Left;
+            titleTmp.alignment = TextAlignmentOptions.MidlineLeft;
             titleTmp.color = textDark;
             titleTmp.textWrappingMode = TextWrappingModes.Normal;
             titleTmp.overflowMode = TextOverflowModes.Overflow;
-            titleTmp.enableAutoSizing = true;
-            titleTmp.fontSizeMin = 14f;
-            titleTmp.fontSizeMax = 20f;
             titleTmp.raycastTarget = false;
-
-            // 5. Sub-label Deskripsi Singkat Fungsi di kanan bawah
-            GameObject subObj = new GameObject("SubLabelText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            subObj.transform.SetParent(btnObj.transform, false);
-            var subRect = subObj.GetComponent<RectTransform>();
-            subRect.anchorMin = new Vector2(0f, 0.05f);
-            subRect.anchorMax = new Vector2(1f, 0.32f);
-            subRect.offsetMin = new Vector2(112f, 0f);
-            subRect.offsetMax = new Vector2(-12f, 0f);
-
-            var subTmp = subObj.GetComponent<TextMeshProUGUI>();
-            if (theme != null && theme.mainFont != null) subTmp.font = theme.mainFont;
-            subTmp.text = item.ShortTagline;
-            subTmp.fontSize = 17f;
-            subTmp.alignment = TextAlignmentOptions.Left;
-            subTmp.textWrappingMode = TextWrappingModes.NoWrap;
-            subTmp.enableAutoSizing = true;
-            subTmp.fontSizeMin = 12f;
-            subTmp.fontSizeMax = 17f;
-            subTmp.color = subDark;
-            subTmp.raycastTarget = false;
 
             return btnObj;
         }

@@ -1055,19 +1055,19 @@ namespace ARKlinikNusantara.EditorScripts
             clinicHUD.SetActive(false);
             GameObject clinicSafe = CreateSafeAreaContainer(clinicHUD.transform);
 
-            // Top Header Card: Dasbor Medis Pasien (LayoutGroup Dinamis Anti-Potong & Anti-Tumpuk)
+            // Top Header Card: Dasbor Medis Pasien (Opsi A1: Header Ringkas + Panel Info Collapsible)
             GameObject topHeaderCard = CreateUIPanel(clinicSafe.transform, "TopHeaderCard", theme.surfaceCardCream, "ui_card_cream");
             var topHeaderRect = topHeaderCard.GetComponent<RectTransform>();
             topHeaderRect.anchorMin = new Vector2(0f, 1f);
             topHeaderRect.anchorMax = new Vector2(1f, 1f);
             topHeaderRect.pivot = new Vector2(0.5f, 1f);
             topHeaderRect.anchoredPosition = new Vector2(0f, -8f);
-            topHeaderRect.sizeDelta = new Vector2(-32f, 220f);
+            topHeaderRect.sizeDelta = new Vector2(-32f, 156f);
             var topCardImg = topHeaderCard.GetComponent<Image>();
             if (topCardImg != null) topCardImg.raycastTarget = false;
 
             var headerVlg = topHeaderCard.AddComponent<VerticalLayoutGroup>();
-            headerVlg.padding = new RectOffset(14, 14, 10, 10);
+            headerVlg.padding = new RectOffset(12, 12, 8, 8);
             headerVlg.spacing = 6f;
             headerVlg.childAlignment = TextAnchor.UpperLeft;
             headerVlg.childControlWidth = true;
@@ -1079,7 +1079,19 @@ namespace ARKlinikNusantara.EditorScripts
             headerCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             headerCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // Baris 1 Header: Avatar + Judul Kasus (Kiri/Tengah) + Tombol Kontrol (Kanan, Terpisah Tegas)
+            System.Action<GameObject, float> lockClinicBtnFont28 = (go, sz) =>
+            {
+                var bt = go != null ? go.GetComponentInChildren<TextMeshProUGUI>(true) : null;
+                if (bt != null)
+                {
+                    bt.enableAutoSizing = false;
+                    bt.fontSize = sz;
+                    bt.fontSizeMin = sz;
+                    bt.fontSizeMax = sz;
+                }
+            };
+
+            // Baris 1 Header: Avatar + Judul Kasus + Tombol Menu
             GameObject headerTopRow = new GameObject("HeaderTopRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             headerTopRow.transform.SetParent(topHeaderCard.transform, false);
             var htrHlg = headerTopRow.GetComponent<HorizontalLayoutGroup>();
@@ -1094,10 +1106,10 @@ namespace ARKlinikNusantara.EditorScripts
             GameObject avatarPlate = new GameObject("PatientAvatarPlate", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
             avatarPlate.transform.SetParent(headerTopRow.transform, false);
             var avPlateLe = avatarPlate.GetComponent<LayoutElement>();
-            avPlateLe.minWidth = 72f;
-            avPlateLe.preferredWidth = 72f;
-            avPlateLe.minHeight = 72f;
-            avPlateLe.preferredHeight = 72f;
+            avPlateLe.minWidth = 58f;
+            avPlateLe.preferredWidth = 58f;
+            avPlateLe.minHeight = 58f;
+            avPlateLe.preferredHeight = 58f;
             avPlateLe.flexibleWidth = 0f;
             avPlateLe.flexibleHeight = 0f;
             var avPlateImg = avatarPlate.GetComponent<Image>();
@@ -1124,68 +1136,41 @@ namespace ARKlinikNusantara.EditorScripts
             string initialCaseDesc = defaultCaseAsset != null ? $"<b>{defaultCaseAsset.PatientName}:</b> {defaultCaseAsset.PatientDialogue}" : "";
             string initialVitalSigns = defaultCaseAsset != null ? defaultCaseAsset.InitialVitalSigns : "";
 
-            // Judul Kasus di Tengah HeaderTopRow (Membungkus Rapi, Tidak Pernah Tertimpa Tombol Putar)
-            var clinicTitle = CreateText(headerTopRow.transform, "CaseTitleText", initialCaseTitle, 22f, Vector2.zero, Vector2.zero, theme.primaryText);
+            // Judul Kasus (>= 28px, bebas wrap tanpa terpotong)
+            var clinicTitle = CreateText(headerTopRow.transform, "CaseTitleText", initialCaseTitle, 28f, Vector2.zero, Vector2.zero, theme.primaryText);
             var titleLe = clinicTitle.AddComponent<LayoutElement>();
             titleLe.flexibleWidth = 1f;
-            titleLe.minWidth = 140f;
+            titleLe.minWidth = 200f;
             var titleTmp = clinicTitle.GetComponent<TextMeshProUGUI>();
             titleTmp.fontStyle = FontStyles.Bold;
             titleTmp.alignment = TextAlignmentOptions.MidlineLeft;
             titleTmp.textWrappingMode = TextWrappingModes.Normal;
             titleTmp.overflowMode = TextOverflowModes.Overflow;
-            titleTmp.enableAutoSizing = true;
-            titleTmp.fontSizeMin = 16f;
-            titleTmp.fontSizeMax = 22f;
+            titleTmp.enableAutoSizing = false;
+            titleTmp.fontSizeMin = 28f;
+            titleTmp.fontSizeMax = 28f;
 
-            // Grup Tombol Kontrol Cepat di Sisi Kanan Header
-            GameObject headerButtonsRow = new GameObject("HeaderButtonsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-            headerButtonsRow.transform.SetParent(headerTopRow.transform, false);
-            var hbrHlg = headerButtonsRow.GetComponent<HorizontalLayoutGroup>();
-            hbrHlg.spacing = 8f;
-            hbrHlg.childAlignment = TextAnchor.MiddleRight;
-            hbrHlg.childControlWidth = true;
-            hbrHlg.childControlHeight = true;
-            hbrHlg.childForceExpandWidth = false;
-            hbrHlg.childForceExpandHeight = false;
-            var hbrLe = headerButtonsRow.GetComponent<LayoutElement>();
-            hbrLe.flexibleWidth = 0f;
-
-            GameObject btnPindahClinic = CreateButton(headerButtonsRow.transform, "Btn_PindahKasur", "Pindah", Vector2.zero, new Vector2(106, 50), theme.primaryButtonBg, 18, "ui_button_tactile", theme.pureWhite);
-            var bpcLe = btnPindahClinic.AddComponent<LayoutElement>();
-            bpcLe.minWidth = 96f; bpcLe.preferredWidth = 106f; bpcLe.minHeight = 50f; bpcLe.preferredHeight = 50f;
-
-            GameObject btnRotClinic = CreateButton(headerButtonsRow.transform, "Btn_PutarKasur", "Putar", Vector2.zero, new Vector2(100, 50), theme.neutralNavyButtonBg, 18, "ui_button_tactile", theme.pureWhite);
-            var brcLe = btnRotClinic.AddComponent<LayoutElement>();
-            brcLe.minWidth = 92f; brcLe.preferredWidth = 100f; brcLe.minHeight = 50f; brcLe.preferredHeight = 50f;
-
-            GameObject btnBackClinic = CreateButton(headerButtonsRow.transform, "Btn_KembaliMenu", "< Menu", Vector2.zero, new Vector2(110, 50), theme.dangerButtonBg, 19, "ui_button_tactile", theme.pureWhite);
+            GameObject btnBackClinic = CreateButton(headerTopRow.transform, "Btn_KembaliMenu", "< Menu", Vector2.zero, new Vector2(144, 52), theme.dangerButtonBg, 28, "ui_button_tactile", theme.pureWhite);
+            lockClinicBtnFont28(btnBackClinic, 28f);
             var bbcLe = btnBackClinic.AddComponent<LayoutElement>();
-            bbcLe.minWidth = 100f; bbcLe.preferredWidth = 110f; bbcLe.minHeight = 50f; bbcLe.preferredHeight = 50f;
+            bbcLe.minWidth = 140f; bbcLe.preferredWidth = 144f; bbcLe.minHeight = 52f; bbcLe.preferredHeight = 52f;
 
-            // Baris 2 Header: Keluhan Pasien (Bebas Wrap 2-3 Baris, Tanpa Ellipsis)
-            var clinicDesc = CreateText(topHeaderCard.transform, "CaseDescText", initialCaseDesc, 18f, Vector2.zero, Vector2.zero, theme.primaryText);
-            var descTmp = clinicDesc.GetComponent<TextMeshProUGUI>();
-            descTmp.alignment = TextAlignmentOptions.MidlineLeft;
-            descTmp.textWrappingMode = TextWrappingModes.Normal;
-            descTmp.overflowMode = TextOverflowModes.Overflow;
-
-            // Baris 3 Header: Badge Kategori Kasus (Pill) + Tanda Vital & Tugas Aktif
+            // Baris 2 Header: Badge Kasus + Langkah Progres + Tombol Info / Putar / Pindah
             string initialCaseTag;
             string initialCleanVital;
             TreatmentUIController.ExtractBracketTag(initialVitalSigns, out initialCaseTag, out initialCleanVital);
 
-            GameObject vitalRow = new GameObject("VitalRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            vitalRow.transform.SetParent(topHeaderCard.transform, false);
-            var vrHlg = vitalRow.GetComponent<HorizontalLayoutGroup>();
-            vrHlg.spacing = 10f;
-            vrHlg.childAlignment = TextAnchor.MiddleLeft;
-            vrHlg.childControlWidth = true;
-            vrHlg.childControlHeight = true;
-            vrHlg.childForceExpandWidth = false;
-            vrHlg.childForceExpandHeight = false;
+            GameObject headerMetaRow = new GameObject("HeaderMetaRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            headerMetaRow.transform.SetParent(topHeaderCard.transform, false);
+            var hmrHlg = headerMetaRow.GetComponent<HorizontalLayoutGroup>();
+            hmrHlg.spacing = 8f;
+            hmrHlg.childAlignment = TextAnchor.MiddleLeft;
+            hmrHlg.childControlWidth = true;
+            hmrHlg.childControlHeight = true;
+            hmrHlg.childForceExpandWidth = false;
+            hmrHlg.childForceExpandHeight = false;
 
-            GameObject caseBadgePill = CreateUIPanel(vitalRow.transform, "CaseCategoryPill", theme.badgeClinicCaseBg, "ui_pill_flat");
+            GameObject caseBadgePill = CreateUIPanel(headerMetaRow.transform, "CaseCategoryPill", theme.badgeClinicCaseBg, "ui_pill_flat");
             var cbpHlg2 = caseBadgePill.AddComponent<HorizontalLayoutGroup>();
             cbpHlg2.padding = new RectOffset(14, 14, 4, 4);
             cbpHlg2.childAlignment = TextAnchor.MiddleCenter;
@@ -1193,37 +1178,84 @@ namespace ARKlinikNusantara.EditorScripts
             cbpHlg2.childControlHeight = true;
             var cbpLe2 = caseBadgePill.AddComponent<LayoutElement>();
             cbpLe2.flexibleWidth = 0f;
-            cbpLe2.minHeight = 28f;
+            cbpLe2.minHeight = 44f;
             var cbpImg = caseBadgePill.GetComponent<Image>();
             if (cbpImg != null) cbpImg.raycastTarget = false;
 
-            var caseBadgeLabel = CreateText(caseBadgePill.transform, "Label", string.IsNullOrEmpty(initialCaseTag) ? "Kasus UKS" : initialCaseTag, 16f, Vector2.zero, Vector2.zero, theme.badgeClinicCaseText);
+            var caseBadgeLabel = CreateText(caseBadgePill.transform, "Label", string.IsNullOrEmpty(initialCaseTag) ? "Kasus UKS" : initialCaseTag, 28f, Vector2.zero, Vector2.zero, theme.badgeClinicCaseText);
             var cblTmp = caseBadgeLabel.GetComponent<TextMeshProUGUI>();
             cblTmp.fontStyle = FontStyles.Bold;
             cblTmp.textWrappingMode = TextWrappingModes.NoWrap;
+            cblTmp.enableAutoSizing = false;
+            cblTmp.fontSizeMin = 28f;
+            cblTmp.fontSizeMax = 28f;
             caseBadgePill.SetActive(!string.IsNullOrEmpty(initialCaseTag));
 
-            var vitalSignsText = CreateText(vitalRow.transform, "VitalSignsText", initialCleanVital, 17f, Vector2.zero, Vector2.zero, theme.deepTealLabel);
-            var vitalLe = vitalSignsText.AddComponent<LayoutElement>();
-            vitalLe.flexibleWidth = 1f;
-            vitalLe.minWidth = 120f;
+            var clinicProg = CreateText(headerMetaRow.transform, "ProgressStepText", "Langkah <b>0/2</b>", 28f, Vector2.zero, Vector2.zero, theme.secondaryText);
+            var progLe = clinicProg.AddComponent<LayoutElement>();
+            progLe.flexibleWidth = 1f;
+            progLe.minWidth = 140f;
+            var progTmp = clinicProg.GetComponent<TextMeshProUGUI>();
+            progTmp.alignment = TextAlignmentOptions.MidlineLeft;
+            progTmp.textWrappingMode = TextWrappingModes.NoWrap;
+            progTmp.overflowMode = TextOverflowModes.Overflow;
+            progTmp.enableAutoSizing = false;
+            progTmp.fontSizeMin = 28f;
+            progTmp.fontSizeMax = 28f;
+
+            GameObject btnToggleInfo = CreateButton(headerMetaRow.transform, "Btn_ToggleCaseInfo", "Info", Vector2.zero, new Vector2(96, 48), theme.softTealPlate, 28, "ui_button_tactile", theme.primaryText);
+            lockClinicBtnFont28(btnToggleInfo, 28f);
+            var btiLe = btnToggleInfo.AddComponent<LayoutElement>();
+            btiLe.minWidth = 92f; btiLe.preferredWidth = 96f; btiLe.minHeight = 48f; btiLe.preferredHeight = 48f;
+
+            GameObject btnRotClinic = CreateButton(headerMetaRow.transform, "Btn_PutarKasur", "Putar", Vector2.zero, new Vector2(110, 48), theme.neutralNavyButtonBg, 28, "ui_button_tactile", theme.pureWhite);
+            lockClinicBtnFont28(btnRotClinic, 28f);
+            var brcLe = btnRotClinic.AddComponent<LayoutElement>();
+            brcLe.minWidth = 104f; brcLe.preferredWidth = 110f; brcLe.minHeight = 48f; brcLe.preferredHeight = 48f;
+
+            GameObject btnPindahClinic = CreateButton(headerMetaRow.transform, "Btn_PindahKasur", "Pindah", Vector2.zero, new Vector2(124, 48), theme.primaryButtonBg, 28, "ui_button_tactile", theme.pureWhite);
+            lockClinicBtnFont28(btnPindahClinic, 28f);
+            var bpcLe = btnPindahClinic.AddComponent<LayoutElement>();
+            bpcLe.minWidth = 118f; bpcLe.preferredWidth = 124f; bpcLe.minHeight = 48f; bpcLe.preferredHeight = 48f;
+
+            // Sub-Panel Info Pasien Collapsible (Keluhan + Tanda Vital Lengkap dari Data, Default Tertutup)
+            GameObject patientInfoPanel = CreateUIPanel(topHeaderCard.transform, "PatientInfoPanel", theme.backgroundCream, "ui_card_cream");
+            var pipVlg = patientInfoPanel.AddComponent<VerticalLayoutGroup>();
+            pipVlg.padding = new RectOffset(12, 12, 8, 8);
+            pipVlg.spacing = 6f;
+            pipVlg.childAlignment = TextAnchor.UpperLeft;
+            pipVlg.childControlWidth = true;
+            pipVlg.childControlHeight = true;
+            pipVlg.childForceExpandWidth = true;
+            pipVlg.childForceExpandHeight = false;
+            var pipImg = patientInfoPanel.GetComponent<Image>();
+            if (pipImg != null) pipImg.raycastTarget = false;
+
+            var clinicDesc = CreateText(patientInfoPanel.transform, "CaseDescText", initialCaseDesc, 30f, Vector2.zero, Vector2.zero, theme.primaryText);
+            var descTmp = clinicDesc.GetComponent<TextMeshProUGUI>();
+            descTmp.alignment = TextAlignmentOptions.MidlineLeft;
+            descTmp.textWrappingMode = TextWrappingModes.Normal;
+            descTmp.overflowMode = TextOverflowModes.Overflow;
+            descTmp.enableAutoSizing = false;
+            descTmp.fontSizeMin = 28f;
+            descTmp.fontSizeMax = 30f;
+
+            var vitalSignsText = CreateText(patientInfoPanel.transform, "VitalSignsText", initialCleanVital, 28f, Vector2.zero, Vector2.zero, theme.deepTealLabel);
             var vitalTmp = vitalSignsText.GetComponent<TextMeshProUGUI>();
             vitalTmp.alignment = TextAlignmentOptions.MidlineLeft;
             vitalTmp.textWrappingMode = TextWrappingModes.Normal;
             vitalTmp.overflowMode = TextOverflowModes.Overflow;
+            vitalTmp.enableAutoSizing = false;
+            vitalTmp.fontSizeMin = 28f;
+            vitalTmp.fontSizeMax = 28f;
 
-            // Baris 4 Header: Teks Progres Penanganan
-            var clinicProg = CreateText(topHeaderCard.transform, "ProgressStepText", "Langkah Penanganan: 0 / 2 (Pilih tindakan di bawah)", 17f, Vector2.zero, Vector2.zero, theme.secondaryText);
-            var progTmp = clinicProg.GetComponent<TextMeshProUGUI>();
-            progTmp.alignment = TextAlignmentOptions.Center;
-            progTmp.textWrappingMode = TextWrappingModes.Normal;
-            progTmp.overflowMode = TextOverflowModes.Overflow;
+            patientInfoPanel.SetActive(false);
 
-            // Baris 5 Header: Bilah Progres
+            // Baris 3 Header: Bilah Progres
             GameObject progTrack = CreateUIPanel(topHeaderCard.transform, "ProgressBarTrack", theme.softBorder, "ui_progress_track");
             var trackLe = progTrack.AddComponent<LayoutElement>();
-            trackLe.minHeight = 12f;
-            trackLe.preferredHeight = 12f;
+            trackLe.minHeight = 10f;
+            trackLe.preferredHeight = 10f;
             var trackImg = progTrack.GetComponent<Image>();
             if (trackImg != null) trackImg.raycastTarget = false;
 
@@ -1244,14 +1276,20 @@ namespace ARKlinikNusantara.EditorScripts
             pbRect.anchorMax = new Vector2(0.5f, 0.5f);
             pbRect.pivot = new Vector2(0.5f, 0.5f);
             pbRect.anchoredPosition = new Vector2(0f, 220f);
-            pbRect.sizeDelta = new Vector2(920f, 130f);
+            pbRect.sizeDelta = new Vector2(920f, 176f);
             var pbImg = placementBanner.GetComponent<Image>();
             if (pbImg != null) pbImg.raycastTarget = false;
 
             var bannerText = CreateText(placementBanner.transform, "BannerText",
                 "<b><color=#FFDD66>MEMINDAI PERMUKAAN MEJA / LANTAI...</color></b>\nArahkan kamera ke meja datar yang terang & gerakkan HP perlahan",
-                21f, Vector2.zero, new Vector2(880f, 115f), Color.white);
-            bannerText.GetComponent<TextMeshProUGUI>().alignment = TextAlignmentOptions.Center;
+                28f, Vector2.zero, new Vector2(880f, 156f), Color.white);
+            var bannerTmp = bannerText.GetComponent<TextMeshProUGUI>();
+            bannerTmp.alignment = TextAlignmentOptions.Center;
+            bannerTmp.textWrappingMode = TextWrappingModes.Normal;
+            bannerTmp.overflowMode = TextOverflowModes.Overflow;
+            bannerTmp.enableAutoSizing = false;
+            bannerTmp.fontSizeMin = 28f;
+            bannerTmp.fontSizeMax = 28f;
 
             // Hubungkan banner ke arPlacement
             var arPlacementRef = Object.FindAnyObjectByType<ARTabletopPlacement>();
@@ -1261,17 +1299,17 @@ namespace ARKlinikNusantara.EditorScripts
                 EditorUtility.SetDirty(arPlacementRef);
             }
 
-            // Banner Panduan Interaktif Drag & Drop Alat Medis di atas Drawer (HorizontalLayoutGroup + Auto Tinggi)
+            // Banner Panduan Interaktif Drag & Drop Alat Medis di atas Drawer (Opsi C1 >= 28px)
             GameObject guideBanner = CreateUIPanel(clinicSafe.transform, "DrawerGuideBanner", theme.softYellowPlate, "ui_card_cream");
             var gbRt = guideBanner.GetComponent<RectTransform>();
             gbRt.anchorMin = new Vector2(0f, 0f);
             gbRt.anchorMax = new Vector2(1f, 0f);
             gbRt.pivot = new Vector2(0.5f, 0f);
-            gbRt.anchoredPosition = new Vector2(0f, 393f);
-            gbRt.sizeDelta = new Vector2(-32f, 52f);
+            gbRt.anchoredPosition = new Vector2(0f, 348f);
+            gbRt.sizeDelta = new Vector2(-32f, 80f);
 
             var gbHlg = guideBanner.AddComponent<HorizontalLayoutGroup>();
-            gbHlg.padding = new RectOffset(16, 16, 10, 10);
+            gbHlg.padding = new RectOffset(14, 14, 8, 8);
             gbHlg.spacing = 12f;
             gbHlg.childAlignment = TextAnchor.MiddleLeft;
             gbHlg.childControlWidth = true;
@@ -1285,10 +1323,10 @@ namespace ARKlinikNusantara.EditorScripts
             GameObject guideIconObj = new GameObject("GuideIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
             guideIconObj.transform.SetParent(guideBanner.transform, false);
             var giLe = guideIconObj.GetComponent<LayoutElement>();
-            giLe.minWidth = 30f;
-            giLe.preferredWidth = 30f;
-            giLe.minHeight = 30f;
-            giLe.preferredHeight = 30f;
+            giLe.minWidth = 36f;
+            giLe.preferredWidth = 36f;
+            giLe.minHeight = 36f;
+            giLe.preferredHeight = 36f;
             giLe.flexibleWidth = 0f;
             var giImg = guideIconObj.GetComponent<Image>();
             giImg.preserveAspect = true;
@@ -1298,28 +1336,31 @@ namespace ARKlinikNusantara.EditorScripts
 
             var guideText = CreateText(guideBanner.transform, "GuideText",
                 "Tarik alat medis dari kotak ke luka pasien, atau sentuh alat lalu sentuh luka",
-                18f, Vector2.zero, Vector2.zero, theme.primaryText);
+                28f, Vector2.zero, Vector2.zero, theme.primaryText);
             var guideTxtLe = guideText.AddComponent<LayoutElement>();
             guideTxtLe.flexibleWidth = 1f;
             var guideTmp = guideText.GetComponent<TextMeshProUGUI>();
             guideTmp.alignment = TextAlignmentOptions.MidlineLeft;
             guideTmp.textWrappingMode = TextWrappingModes.Normal;
             guideTmp.overflowMode = TextOverflowModes.Overflow;
+            guideTmp.enableAutoSizing = false;
+            guideTmp.fontSizeMin = 28f;
+            guideTmp.fontSizeMax = 28f;
             guideBanner.SetActive(false);
 
-            // Drawer Container di Bagian Bawah Layar (Responsif <= 55% gabungan dg Header, Scrollable, 2 Kolom Pas Lebar Layar)
+            // Drawer Container di Bagian Bawah Layar (Opsi B2: 2 Kolom Scroll Vertikal >= 28px)
             GameObject drawerRoot = CreateUIPanel(clinicSafe.transform, "DrawerContainer", theme.backgroundCream, "ui_card_cream");
             var drawerRect = drawerRoot.GetComponent<RectTransform>();
             drawerRect.anchorMin = new Vector2(0f, 0f);
             drawerRect.anchorMax = new Vector2(1f, 0f);
             drawerRect.pivot = new Vector2(0.5f, 0f);
             drawerRect.anchoredPosition = new Vector2(0f, 0f);
-            drawerRect.sizeDelta = new Vector2(0f, 385f);
+            drawerRect.sizeDelta = new Vector2(0f, 340f);
             var drawerImg = drawerRoot.GetComponent<Image>();
             if (drawerImg != null) drawerImg.raycastTarget = false;
             drawerRoot.SetActive(false); // Mode awal adalah penempatan kasur AR (drawer belum muncul)
 
-            // Strip Header Drawer Peralatan dengan HorizontalLayoutGroup (Anti-Potong & Tombol Tutup/Buka Jelas)
+            // Strip Header Drawer Peralatan dengan HorizontalLayoutGroup
             GameObject drawerHeader = new GameObject("DrawerHeader", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             drawerHeader.transform.SetParent(drawerRoot.transform, false);
             var dHeadRect = drawerHeader.GetComponent<RectTransform>();
@@ -1327,10 +1368,10 @@ namespace ARKlinikNusantara.EditorScripts
             dHeadRect.anchorMax = new Vector2(1f, 1f);
             dHeadRect.pivot = new Vector2(0.5f, 1f);
             dHeadRect.anchoredPosition = Vector2.zero;
-            dHeadRect.sizeDelta = new Vector2(0f, 56f);
+            dHeadRect.sizeDelta = new Vector2(0f, 58f);
 
             var dhHlg = drawerHeader.GetComponent<HorizontalLayoutGroup>();
-            dhHlg.padding = new RectOffset(18, 18, 6, 6);
+            dhHlg.padding = new RectOffset(18, 18, 4, 4);
             dhHlg.spacing = 12f;
             dhHlg.childAlignment = TextAnchor.MiddleCenter;
             dhHlg.childControlWidth = true;
@@ -1338,7 +1379,7 @@ namespace ARKlinikNusantara.EditorScripts
             dhHlg.childForceExpandWidth = false;
             dhHlg.childForceExpandHeight = true;
 
-            var dLabel = CreateText(drawerHeader.transform, "DrawerLabel", "KOTAK OBAT UKS & ALAT P3K", 20f, Vector2.zero, Vector2.zero, theme.primaryText);
+            var dLabel = CreateText(drawerHeader.transform, "DrawerLabel", "KOTAK OBAT", 28f, Vector2.zero, Vector2.zero, theme.primaryText);
             var dLabelLe = dLabel.AddComponent<LayoutElement>();
             dLabelLe.flexibleWidth = 1f;
             dLabelLe.minWidth = 160f;
@@ -1346,26 +1387,27 @@ namespace ARKlinikNusantara.EditorScripts
             dLabelTmp.fontStyle = FontStyles.Bold;
             dLabelTmp.alignment = TextAlignmentOptions.MidlineLeft;
             dLabelTmp.textWrappingMode = TextWrappingModes.NoWrap;
-            dLabelTmp.enableAutoSizing = true;
-            dLabelTmp.fontSizeMin = 15f;
-            dLabelTmp.fontSizeMax = 20f;
+            dLabelTmp.enableAutoSizing = false;
+            dLabelTmp.fontSizeMin = 28f;
+            dLabelTmp.fontSizeMax = 28f;
 
-            // Tombol Toggle Sembunyikan / Buka Drawer yang Jelas
-            GameObject btnToggleDrawer = CreateButton(drawerHeader.transform, "Btn_ToggleDrawer", "TUTUP LACI", Vector2.zero, new Vector2(170f, 44f), theme.neutralNavyButtonBg, 18f, "ui_button_tactile", theme.pureWhite);
+            // Tombol Toggle Sembunyikan / Buka Drawer yang Jelas (>= 28px)
+            GameObject btnToggleDrawer = CreateButton(drawerHeader.transform, "Btn_ToggleDrawer", "Tutup", Vector2.zero, new Vector2(146f, 48f), theme.neutralNavyButtonBg, 28f, "ui_button_tactile", theme.pureWhite);
+            lockClinicBtnFont28(btnToggleDrawer, 28f);
             var btdLe = btnToggleDrawer.AddComponent<LayoutElement>();
-            btdLe.minWidth = 156f;
-            btdLe.preferredWidth = 172f;
+            btdLe.minWidth = 140f;
+            btdLe.preferredWidth = 146f;
             btdLe.flexibleWidth = 0f;
 
-            // Tab Filter Kategori (Semua, Herbal, P3K) dengan HorizontalLayoutGroup
+            // Tab Filter Kategori (Semua, Herbal, P3K) Label Pendek >= 28px
             GameObject filterTabsObj = new GameObject("FilterTabs", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             filterTabsObj.transform.SetParent(drawerRoot.transform, false);
             var tabsRt = filterTabsObj.GetComponent<RectTransform>();
             tabsRt.anchorMin = new Vector2(0f, 1f);
             tabsRt.anchorMax = new Vector2(1f, 1f);
             tabsRt.pivot = new Vector2(0.5f, 1f);
-            tabsRt.anchoredPosition = new Vector2(0f, -58f);
-            tabsRt.sizeDelta = new Vector2(-32f, 46f);
+            tabsRt.anchoredPosition = new Vector2(0f, -60f);
+            tabsRt.sizeDelta = new Vector2(-32f, 52f);
 
             var hlg = filterTabsObj.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = 10f;
@@ -1375,17 +1417,18 @@ namespace ARKlinikNusantara.EditorScripts
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            GameObject tabAll = CreateButton(filterTabsObj.transform, "Tab_All", "SEMUA BAHAN (10)", Vector2.zero, new Vector2(280f, 42f), theme.neutralNavyButtonBg, 17f, "ui_pill_flat", theme.pureWhite);
-            GameObject tabHerbal = CreateButton(filterTabsObj.transform, "Tab_Herbal", "HERBAL ALAMI (3)", Vector2.zero, new Vector2(280f, 42f), theme.surfaceCardCream, 17f, "ui_pill_flat", theme.primaryText);
-            GameObject tabP3K = CreateButton(filterTabsObj.transform, "Tab_P3K", "P3K MEDIS (7)", Vector2.zero, new Vector2(280f, 42f), theme.surfaceCardCream, 17f, "ui_pill_flat", theme.primaryText);
+            GameObject tabAll = CreateButton(filterTabsObj.transform, "Tab_All", "Semua (10)", Vector2.zero, new Vector2(280f, 48f), theme.neutralNavyButtonBg, 28f, "ui_pill_flat", theme.pureWhite);
+            GameObject tabHerbal = CreateButton(filterTabsObj.transform, "Tab_Herbal", "Herbal (3)", Vector2.zero, new Vector2(280f, 48f), theme.surfaceCardCream, 28f, "ui_pill_flat", theme.primaryText);
+            GameObject tabP3K = CreateButton(filterTabsObj.transform, "Tab_P3K", "P3K (7)", Vector2.zero, new Vector2(280f, 48f), theme.surfaceCardCream, 28f, "ui_pill_flat", theme.primaryText);
 
             foreach (var tab in new[] { tabAll, tabHerbal, tabP3K })
             {
+                lockClinicBtnFont28(tab, 28f);
                 var le = tab.AddComponent<LayoutElement>();
                 le.minWidth = 0f;
-                le.minHeight = 42f;
+                le.minHeight = 48f;
                 le.preferredWidth = 280f;
-                le.preferredHeight = 42f;
+                le.preferredHeight = 48f;
                 le.flexibleWidth = 1f;
                 le.flexibleHeight = 0f;
             }
@@ -1397,8 +1440,8 @@ namespace ARKlinikNusantara.EditorScripts
             var sRt = scrollObj.GetComponent<RectTransform>();
             sRt.anchorMin = new Vector2(0f, 0f);
             sRt.anchorMax = new Vector2(1f, 1f);
-            sRt.offsetMin = new Vector2(16f, 8f);
-            sRt.offsetMax = new Vector2(-16f, -108f);
+            sRt.offsetMin = new Vector2(16f, 6f);
+            sRt.offsetMax = new Vector2(-16f, -114f);
 
             var sImg = scrollObj.GetComponent<Image>();
             sImg.color = Color.clear;
@@ -1427,7 +1470,7 @@ namespace ARKlinikNusantara.EditorScripts
             drawerCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
 
             var grid = gridContainer.GetComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(440f, 126f);
+            grid.cellSize = new Vector2(440f, 148f);
             grid.spacing = new Vector2(12f, 10f);
             grid.padding = new RectOffset(4, 4, 4, 10);
             grid.childAlignment = TextAnchor.UpperCenter;
@@ -1437,24 +1480,33 @@ namespace ARKlinikNusantara.EditorScripts
             scroll.content = gridRect;
             scroll.viewport = sRt;
 
-            // Card Kontrol Cepat Rotasi, Hadap, & Pindah Kasur (Sisi Kanan Layar - Touchpad & Mobile Friendly)
+            // Card Kontrol Cepat Rotasi, Hadap, & Pindah Kasur (Sisi Kanan Layar - Nonaktif Default)
             GameObject bedControlCard = CreateUIPanel(clinicSafe.transform, "BedRotationControls", theme.surfaceCardCream, "ui_card_cream");
             var bcRect = bedControlCard.GetComponent<RectTransform>();
             bcRect.anchorMin = new Vector2(1f, 0.5f);
             bcRect.anchorMax = new Vector2(1f, 0.5f);
             bcRect.pivot = new Vector2(1f, 0.5f);
             bcRect.anchoredPosition = new Vector2(-20f, 20f);
-            bcRect.sizeDelta = new Vector2(220f, 280f);
+            bcRect.sizeDelta = new Vector2(300f, 340f);
             var bcImg = bedControlCard.GetComponent<Image>();
             if (bcImg != null) bcImg.raycastTarget = false;
             bedControlCard.SetActive(false); // Mode awal adalah penempatan kasur AR
 
-            CreateText(bedControlCard.transform, "LabelRot", "KONTROL KASUR", 16f, new Vector2(0f, 110f), new Vector2(200f, 26f), theme.primaryText);
+            var labelRotObj = CreateText(bedControlCard.transform, "LabelRot", "KONTROL KASUR", 28f, new Vector2(0f, 134f), new Vector2(280f, 36f), theme.primaryText);
+            var lrTmp = labelRotObj.GetComponent<TextMeshProUGUI>();
+            lrTmp.fontStyle = FontStyles.Bold;
+            lrTmp.enableAutoSizing = false;
+            lrTmp.fontSizeMin = 28f;
+            lrTmp.fontSizeMax = 28f;
 
-            GameObject btnRotL = CreateButton(bedControlCard.transform, "Btn_PutarKiri", "Putar Kiri (-45°)", new Vector2(0f, 65f), new Vector2(196f, 46f), theme.neutralNavyButtonBg, 15f, "ui_button_tactile", theme.pureWhite);
-            GameObject btnRotR = CreateButton(bedControlCard.transform, "Btn_PutarKanan", "Putar Kanan (+45°)", new Vector2(0f, 15f), new Vector2(196f, 46f), theme.neutralNavyButtonBg, 15f, "ui_button_tactile", theme.pureWhite);
-            GameObject btnResetOri = CreateButton(bedControlCard.transform, "Btn_HadapKamera", "Hadap Depan", new Vector2(0f, -35f), new Vector2(196f, 46f), theme.neutralNavyButtonBg, 15f, "ui_button_tactile", theme.pureWhite);
-            GameObject btnRelocate = CreateButton(bedControlCard.transform, "Btn_PindahKasur", "Pindah Kasur", new Vector2(0f, -85f), new Vector2(196f, 46f), theme.primaryButtonBg, 15f, "ui_button_tactile", theme.pureWhite);
+            GameObject btnRotL = CreateButton(bedControlCard.transform, "Btn_PutarKiri", "Kiri (-45°)", new Vector2(0f, 74f), new Vector2(268f, 56f), theme.neutralNavyButtonBg, 28f, "ui_button_tactile", theme.pureWhite);
+            GameObject btnRotR = CreateButton(bedControlCard.transform, "Btn_PutarKanan", "Kanan (+45°)", new Vector2(0f, 12f), new Vector2(268f, 56f), theme.neutralNavyButtonBg, 28f, "ui_button_tactile", theme.pureWhite);
+            GameObject btnResetOri = CreateButton(bedControlCard.transform, "Btn_HadapKamera", "Hadap Depan", new Vector2(0f, -50f), new Vector2(268f, 56f), theme.neutralNavyButtonBg, 28f, "ui_button_tactile", theme.pureWhite);
+            GameObject btnRelocate = CreateButton(bedControlCard.transform, "Btn_PindahKasur", "Pindah Kasur", new Vector2(0f, -112f), new Vector2(268f, 56f), theme.primaryButtonBg, 28f, "ui_button_tactile", theme.pureWhite);
+            lockClinicBtnFont28(btnRotL, 28f);
+            lockClinicBtnFont28(btnRotR, 28f);
+            lockClinicBtnFont28(btnResetOri, 28f);
+            lockClinicBtnFont28(btnRelocate, 28f);
 
             var treatmentUI = clinicHUD.AddComponent<TreatmentUIController>();
             SetPrivateField(treatmentUI, "caseTitleText", clinicTitle.GetComponent<TextMeshProUGUI>());
@@ -2687,36 +2739,47 @@ namespace ARKlinikNusantara.EditorScripts
             mascotOverlay.SetActive(false);
             GameObject mascotOverlaySafe = CreateSafeAreaContainer(mascotOverlay.transform);
 
-            // Speech Bubble Card di Atas Banner Panduan & Laci (HorizontalLayoutGroup Anti-Tumpuk)
+            // Speech Bubble Card di Atas Banner Panduan & Laci (Opsi C1: 2 Baris Vertikal, Teks Full-Width >= 28px)
             GameObject speechCard = CreateUIPanel(mascotOverlaySafe.transform, "SpeechBubbleCard", theme.surfaceCardCream, "ui_dialog_panel");
             var scRect = speechCard.GetComponent<RectTransform>();
             scRect.anchorMin = new Vector2(0f, 0f);
             scRect.anchorMax = new Vector2(1f, 0f);
             scRect.pivot = new Vector2(0.5f, 0f);
             scRect.anchoredPosition = new Vector2(0f, 460f);
-            scRect.sizeDelta = new Vector2(-32f, 190f);
+            scRect.sizeDelta = new Vector2(-32f, 220f);
 
-            var scHlg = speechCard.AddComponent<HorizontalLayoutGroup>();
-            scHlg.padding = new RectOffset(18, 18, 16, 16);
-            scHlg.spacing = 14f;
-            scHlg.childAlignment = TextAnchor.MiddleCenter;
-            scHlg.childControlWidth = true;
-            scHlg.childControlHeight = true;
-            scHlg.childForceExpandWidth = false;
-            scHlg.childForceExpandHeight = false;
+            var scVlg = speechCard.AddComponent<VerticalLayoutGroup>();
+            scVlg.padding = new RectOffset(16, 16, 12, 12);
+            scVlg.spacing = 8f;
+            scVlg.childAlignment = TextAnchor.UpperLeft;
+            scVlg.childControlWidth = true;
+            scVlg.childControlHeight = true;
+            scVlg.childForceExpandWidth = true;
+            scVlg.childForceExpandHeight = false;
 
             var scCsf = speechCard.AddComponent<ContentSizeFitter>();
             scCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             scCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // Avatar Maskot Dokter Cilik di Kiri Card
+            // Baris 1 Maskot: Avatar + Judul + Tombol Aksi
+            GameObject mascotHeaderRow = new GameObject("MascotHeaderRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            mascotHeaderRow.transform.SetParent(speechCard.transform, false);
+            var mhrHlg = mascotHeaderRow.GetComponent<HorizontalLayoutGroup>();
+            mhrHlg.spacing = 12f;
+            mhrHlg.childAlignment = TextAnchor.MiddleLeft;
+            mhrHlg.childControlWidth = true;
+            mhrHlg.childControlHeight = true;
+            mhrHlg.childForceExpandWidth = false;
+            mhrHlg.childForceExpandHeight = false;
+
+            // Avatar Maskot Dokter Cilik
             GameObject avMascotPlate = new GameObject("MascotAvatarPlate", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
-            avMascotPlate.transform.SetParent(speechCard.transform, false);
+            avMascotPlate.transform.SetParent(mascotHeaderRow.transform, false);
             var avmLe = avMascotPlate.GetComponent<LayoutElement>();
-            avmLe.minWidth = 84f;
-            avmLe.preferredWidth = 92f;
-            avmLe.minHeight = 84f;
-            avmLe.preferredHeight = 92f;
+            avmLe.minWidth = 56f;
+            avmLe.preferredWidth = 56f;
+            avmLe.minHeight = 56f;
+            avmLe.preferredHeight = 56f;
             avmLe.flexibleWidth = 0f;
             avmLe.flexibleHeight = 0f;
             var avmImg = avMascotPlate.GetComponent<Image>();
@@ -2729,56 +2792,59 @@ namespace ARKlinikNusantara.EditorScripts
             var avmiRt = avMascotIcon.GetComponent<RectTransform>();
             avmiRt.anchorMin = Vector2.zero;
             avmiRt.anchorMax = Vector2.one;
-            avmiRt.offsetMin = new Vector2(6, 6);
-            avmiRt.offsetMax = new Vector2(-6, -6);
+            avmiRt.offsetMin = new Vector2(4, 4);
+            avmiRt.offsetMax = new Vector2(-4, -4);
             var avmiImg = avMascotIcon.GetComponent<Image>();
             avmiImg.preserveAspect = true;
             Sprite mascotSprite = Resources.Load<Sprite>("Icons/icon_mascot_kancil");
             if (mascotSprite != null) avmiImg.sprite = mascotSprite;
 
-            // Kolom Tengah: Header + Teks Dialog (Membungkus Bebas, Tidak Pernah Tertimpa Tombol Kanan)
-            GameObject dialogueColumn = new GameObject("DialogueColumn", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
-            dialogueColumn.transform.SetParent(speechCard.transform, false);
-            var dcVlg = dialogueColumn.GetComponent<VerticalLayoutGroup>();
-            dcVlg.spacing = 6f;
-            dcVlg.childAlignment = TextAnchor.UpperLeft;
-            dcVlg.childControlWidth = true;
-            dcVlg.childControlHeight = true;
-            dcVlg.childForceExpandWidth = true;
-            dcVlg.childForceExpandHeight = false;
-            var dcLe = dialogueColumn.GetComponent<LayoutElement>();
-            dcLe.flexibleWidth = 1f;
-            dcLe.minWidth = 180f;
-
-            var mascotHeaderObj = CreateText(dialogueColumn.transform, "MascotHeader", "PANDUAN DOKTER CILIK:", 19f, Vector2.zero, Vector2.zero, theme.deepTealLabel);
+            var mascotHeaderObj = CreateText(mascotHeaderRow.transform, "MascotHeader", "PANDUAN DOKTER CILIK:", 28f, Vector2.zero, Vector2.zero, theme.deepTealLabel);
+            var mhLe = mascotHeaderObj.AddComponent<LayoutElement>();
+            mhLe.flexibleWidth = 1f;
+            mhLe.minWidth = 180f;
             var mhTmp = mascotHeaderObj.GetComponent<TextMeshProUGUI>();
             mhTmp.fontStyle = FontStyles.Bold;
             mhTmp.alignment = TextAlignmentOptions.MidlineLeft;
             mhTmp.textWrappingMode = TextWrappingModes.Normal;
             mhTmp.overflowMode = TextOverflowModes.Overflow;
+            mhTmp.enableAutoSizing = false;
+            mhTmp.fontSizeMin = 28f;
+            mhTmp.fontSizeMax = 28f;
 
-            // Teks Dialog Typewriter (area tengah terpisah dari tombol)
-            var dlgTxtObj = CreateText(dialogueColumn.transform, "DialogueText", "Halo Dokter Cilik! Siap membantu merawat teman-teman hari ini?", 20f, Vector2.zero, Vector2.zero, theme.primaryText);
+            // Tombol Lanjut Maskot di Baris Atas (>= 28px)
+            GameObject btnMascotNext = CreateButton(mascotHeaderRow.transform, "Btn_NextMascot", "Siap! >", Vector2.zero, new Vector2(210f, 56f), theme.primaryButtonBg, 28f, "ui_button_tactile", theme.pureWhite);
+            var bmnLe = btnMascotNext.AddComponent<LayoutElement>();
+            bmnLe.minWidth = 200f;
+            bmnLe.preferredWidth = 216f;
+            bmnLe.minHeight = 56f;
+            bmnLe.preferredHeight = 56f;
+            bmnLe.flexibleWidth = 0f;
+            bmnLe.flexibleHeight = 0f;
+            var bmnLabelTmp = btnMascotNext.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (bmnLabelTmp != null)
+            {
+                bmnLabelTmp.enableAutoSizing = false;
+                bmnLabelTmp.fontSize = 28f;
+                bmnLabelTmp.fontSizeMin = 28f;
+                bmnLabelTmp.fontSizeMax = 28f;
+            }
+            var bmnLabelRt = btnMascotNext.transform.Find("Label")?.GetComponent<RectTransform>();
+            if (bmnLabelRt != null)
+            {
+                bmnLabelRt.offsetMin = new Vector2(10f, 4f);
+                bmnLabelRt.offsetMax = new Vector2(-10f, -4f);
+            }
+
+            // Baris 2 Maskot: Teks Dialog Full-Width (28px, Wrap Bebas, Tanpa Tertimpa)
+            var dlgTxtObj = CreateText(speechCard.transform, "DialogueText", "Halo Dokter Cilik! Siap membantu merawat teman-teman hari ini?", 28f, Vector2.zero, Vector2.zero, theme.primaryText);
             var dlgTmp = dlgTxtObj.GetComponent<TextMeshProUGUI>();
             dlgTmp.alignment = TextAlignmentOptions.TopLeft;
             dlgTmp.textWrappingMode = TextWrappingModes.Normal;
             dlgTmp.overflowMode = TextOverflowModes.Overflow;
-
-            // Tombol Lanjut Maskot di Kolom Kanan Terpisah (Sleek Rounded Button)
-            GameObject btnMascotNext = CreateButton(speechCard.transform, "Btn_NextMascot", "Siap! >", Vector2.zero, new Vector2(182f, 80f), theme.primaryButtonBg, 22f, "ui_button_tactile", theme.pureWhite);
-            var bmnLe = btnMascotNext.AddComponent<LayoutElement>();
-            bmnLe.minWidth = 172f;
-            bmnLe.preferredWidth = 186f;
-            bmnLe.minHeight = 76f;
-            bmnLe.preferredHeight = 82f;
-            bmnLe.flexibleWidth = 0f;
-            bmnLe.flexibleHeight = 0f;
-            var bmnLabelRt = btnMascotNext.transform.Find("Label")?.GetComponent<RectTransform>();
-            if (bmnLabelRt != null)
-            {
-                bmnLabelRt.offsetMin = new Vector2(10f, 6f);
-                bmnLabelRt.offsetMax = new Vector2(-10f, -6f);
-            }
+            dlgTmp.enableAutoSizing = false;
+            dlgTmp.fontSizeMin = 28f;
+            dlgTmp.fontSizeMax = 28f;
 
             var mascotCtrl = mascotOverlay.AddComponent<MascotUIController>();
             SetPrivateField(mascotCtrl, "mascotRoot", mascotOverlay);
