@@ -1492,7 +1492,7 @@ namespace ARKlinikNusantara.EditorScripts
             if (bcImg != null) bcImg.raycastTarget = false;
             bedControlCard.SetActive(false); // Mode awal adalah penempatan kasur AR
 
-            var labelRotObj = CreateText(bedControlCard.transform, "LabelRot", "KONTROL KASUR", 28f, new Vector2(0f, 134f), new Vector2(280f, 36f), theme.primaryText);
+            var labelRotObj = CreateText(bedControlCard.transform, "LabelRot", "KONTROL KASUR", 28f, new Vector2(0f, 134f), new Vector2(280f, 40f), theme.primaryText);
             var lrTmp = labelRotObj.GetComponent<TextMeshProUGUI>();
             lrTmp.fontStyle = FontStyles.Bold;
             lrTmp.enableAutoSizing = false;
@@ -2956,7 +2956,7 @@ namespace ARKlinikNusantara.EditorScripts
             return obj;
         }
 
-        private static GameObject CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Vector2 sizeDelta, Color btnColor, float fontSize = 24, string spriteName = "ui_button_tactile", Color? textColor = null)
+        private static GameObject CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Vector2 sizeDelta, Color btnColor, float fontSize = 28, string spriteName = "ui_button_tactile", Color? textColor = null)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(ARKlinikNusantara.UI.UIButtonFeedback));
             obj.transform.SetParent(parent, false);
@@ -3000,7 +3000,7 @@ namespace ARKlinikNusantara.EditorScripts
             textTMP.textWrappingMode = TextWrappingModes.NoWrap; // Mencegah teks terpotong huruf per huruf ke bawah
             textTMP.overflowMode = TextOverflowModes.Truncate;
             textTMP.enableAutoSizing = true;
-            textTMP.fontSizeMin = 10f;
+            textTMP.fontSizeMin = 28f;
             textTMP.fontSizeMax = fontSize;
 
             return obj;
@@ -3205,7 +3205,7 @@ namespace ARKlinikNusantara.EditorScripts
             pillTmp.fontStyle = FontStyles.Bold;
             pillTmp.alignment = TextAlignmentOptions.Center;
             pillTmp.enableAutoSizing = true;
-            pillTmp.fontSizeMin = 26f;
+            pillTmp.fontSizeMin = 28f;
             pillTmp.fontSizeMax = 28f;
             pillTmp.color = pillTextColor ?? Color.white;
             pillTmp.raycastTarget = false;

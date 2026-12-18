@@ -221,7 +221,7 @@ namespace ARKlinikNusantara.UI
                     var textComp = itemObj.GetComponentInChildren<TextMeshProUGUI>();
                     if (textComp != null)
                     {
-                        textComp.fontSize = 22f;
+                        textComp.fontSize = 28f;
                         textComp.textWrappingMode = TextWrappingModes.Normal;
                         textComp.overflowMode = TextOverflowModes.Overflow;
                         textComp.text = $"• <b>{readableItem}</b> pada kasus <i>{readableCond}</i> ({entry.count}x)\n" +
