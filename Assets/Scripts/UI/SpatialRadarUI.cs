@@ -284,11 +284,11 @@ namespace ARKlinikNusantara.UI
             string itemName = itemTracker.GetTargetItemName();
             if (!string.IsNullOrEmpty(itemName))
             {
-                distanceHintText.text = $"{itemName}\n{distance:0.1} m {relativeDirection}";
+                distanceHintText.text = $"{itemName}\n{distance:0.0} m {relativeDirection}";
             }
             else
             {
-                distanceHintText.text = $"{distance:0.1} m {relativeDirection}";
+                distanceHintText.text = $"{distance:0.0} m {relativeDirection}";
             }
         }
 
