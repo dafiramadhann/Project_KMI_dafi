@@ -3,9 +3,10 @@ using UnityEngine;
 namespace ARKlinikNusantara.Visuals
 {
     /// <summary>
-    /// Efek kontras outline / glow untuk objek bahan dan tanaman pada Mode Eksplorasi AR.
-    /// Otomatis aktif saat kamera mengarah ke objek atau saat pemain mendekati objek (< 2 meter)
-    /// agar bahan terlihat jelas dan kontras terhadap berbagai latar belakang ruang kelas.
+    /// Efek kontras glow untuk objek bahan dan tanaman pada Mode Eksplorasi AR.
+    /// Otomatis aktif saat kamera mengarah ke objek atau saat pemain mendekati objek (&lt; 2 meter)
+    /// dengan menganimasikan skala &amp; menukar sharedMaterial child AuraHalo (tanpa MaterialPropertyBlock
+    /// maupun instance material per objek agar SRP Batcher URP tetap aktif 100%).
     /// </summary>
     public class ARItemOutlineHighlight : MonoBehaviour
     {
@@ -16,22 +17,48 @@ namespace ARKlinikNusantara.Visuals
         [Tooltip("Batas sudut pandang kamera (Dot Product) agar dianggap sedang dilihat")]
         [SerializeField] private float lookAtAngleThreshold = 0.85f;
 
-        [Header("Pengaturan Warna Highlight")]
-        [Tooltip("Warna outline emas/kuning cerah yang kontras")]
-        [SerializeField] private Color outlineColor = new Color(1.0f, 0.85f, 0.2f, 1.0f);
+        [Header("Pengaturan Highlight AuraHalo (SRP Batcher Aman)")]
+        [Tooltip("Material bersama untuk AuraHalo saat disorot (URP/Lit dengan _EMISSION emas)")]
+        [SerializeField] private Material highlightAuraMaterial;
 
+        [SerializeField] private float highlightScaleMin = 1.25f;
+        [SerializeField] private float highlightScaleMax = 1.45f;
         [SerializeField] private float pulseSpeed = 4.0f;
 
         private Camera arCamera;
-        private Renderer[] targetRenderers;
-        private MaterialPropertyBlock propBlock;
+        private Transform auraTransform;
+        private Renderer auraRenderer;
+        private Vector3 baseAuraScale = Vector3.one;
+        private Material originalAuraMaterial;
+        private bool isInitialized = false;
         private bool isHighlighted = false;
 
         private void Start()
         {
+            InitializeIfNeeded();
+        }
+
+        private void InitializeIfNeeded()
+        {
+            if (isInitialized) return;
+            isInitialized = true;
+
             arCamera = Camera.main;
-            targetRenderers = GetComponentsInChildren<Renderer>();
-            propBlock = new MaterialPropertyBlock();
+            auraTransform = transform.Find("AuraHalo");
+            if (auraTransform != null)
+            {
+                baseAuraScale = auraTransform.localScale;
+                auraRenderer = auraTransform.GetComponent<Renderer>();
+                if (auraRenderer != null)
+                {
+                    originalAuraMaterial = auraRenderer.sharedMaterial;
+                }
+            }
+
+            if (highlightAuraMaterial == null)
+            {
+                highlightAuraMaterial = Resources.Load<Material>("Prefabs/Materials/Mat_ItemHaloAuraHighlight");
+            }
         }
 
         private void Update()
@@ -39,8 +66,19 @@ namespace ARKlinikNusantara.Visuals
             CheckProximityAndOrientation();
         }
 
+        private void OnDisable()
+        {
+            if (isHighlighted)
+            {
+                ClearHighlight();
+                isHighlighted = false;
+            }
+        }
+
         private void CheckProximityAndOrientation()
         {
+            InitializeIfNeeded();
+
             if (arCamera == null)
             {
                 arCamera = Camera.main;
@@ -71,40 +109,29 @@ namespace ARKlinikNusantara.Visuals
 
         private void ApplyHighlightPulse()
         {
-            if (targetRenderers == null) return;
-
-            // Efek kedip kontras emas lembut
-            float pulse = (Mathf.Sin(Time.time * pulseSpeed) + 1f) * 0.5f;
-            Color activeColor = outlineColor * (0.6f + pulse * 0.4f);
-
-            for (int i = 0; i < targetRenderers.Length; i++)
+            if (auraRenderer != null && highlightAuraMaterial != null && auraRenderer.sharedMaterial != highlightAuraMaterial)
             {
-                var r = targetRenderers[i];
-                if (r == null) continue;
+                auraRenderer.sharedMaterial = highlightAuraMaterial;
+            }
 
-                r.GetPropertyBlock(propBlock);
-
-                // Atur properti emisi / outline jika material mendukung
-                if (propBlock != null)
-                {
-                    propBlock.SetColor("_EmissionColor", activeColor);
-                    r.SetPropertyBlock(propBlock);
-                }
+            if (auraTransform != null)
+            {
+                float pulse = (Mathf.Sin(Time.time * pulseSpeed) + 1f) * 0.5f;
+                float factor = Mathf.Lerp(highlightScaleMin, highlightScaleMax, pulse);
+                auraTransform.localScale = baseAuraScale * factor;
             }
         }
 
         private void ClearHighlight()
         {
-            if (targetRenderers == null) return;
-
-            for (int i = 0; i < targetRenderers.Length; i++)
+            if (auraTransform != null)
             {
-                var r = targetRenderers[i];
-                if (r == null) continue;
+                auraTransform.localScale = baseAuraScale;
+            }
 
-                r.GetPropertyBlock(propBlock);
-                propBlock.SetColor("_EmissionColor", Color.black);
-                r.SetPropertyBlock(propBlock);
+            if (auraRenderer != null && originalAuraMaterial != null && auraRenderer.sharedMaterial != originalAuraMaterial)
+            {
+                auraRenderer.sharedMaterial = originalAuraMaterial;
             }
         }
     }
