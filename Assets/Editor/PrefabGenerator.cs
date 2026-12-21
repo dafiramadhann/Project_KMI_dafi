@@ -23,6 +23,186 @@ namespace ARKlinikNusantara.EditorScripts
         private const string PREFAB_DIR = "Assets/Resources/Prefabs";
         private const string MAT_DIR = "Assets/Resources/Prefabs/Materials";
         private const string SHADOW_RECEIVER_SHADER_PATH = "Assets/MobileARTemplateAssets/Shaders/URPShadowReceiver.shader";
+        private const string MESH_DIR = "Assets/Resources/Prefabs/Meshes";
+        private const string LOW_POLY_SPHERE_PATH = "Assets/Resources/Prefabs/Meshes/Mesh_LowPolySphere.asset";
+        private const string LOW_POLY_CAPSULE_PATH = "Assets/Resources/Prefabs/Meshes/Mesh_LowPolyCapsule.asset";
+
+        public static void EnsureLowPolyPrimitiveMeshes(out Mesh lowPolySphere, out Mesh lowPolyCapsule)
+        {
+            if (!AssetDatabase.IsValidFolder(MESH_DIR))
+            {
+                AssetDatabase.CreateFolder(PREFAB_DIR, "Meshes");
+            }
+
+            lowPolySphere = AssetDatabase.LoadAssetAtPath<Mesh>(LOW_POLY_SPHERE_PATH);
+            if (lowPolySphere == null)
+            {
+                lowPolySphere = BuildLowPolySphereMesh(lonSegments: 12, latSegments: 7, radius: 0.5f);
+                lowPolySphere.name = "Mesh_LowPolySphere";
+                AssetDatabase.CreateAsset(lowPolySphere, LOW_POLY_SPHERE_PATH);
+            }
+
+            lowPolyCapsule = AssetDatabase.LoadAssetAtPath<Mesh>(LOW_POLY_CAPSULE_PATH);
+            if (lowPolyCapsule == null)
+            {
+                lowPolyCapsule = BuildLowPolyCapsuleMesh(lonSegments: 12, hemiRings: 3, radius: 0.5f, cylinderHeight: 1.0f);
+                lowPolyCapsule.name = "Mesh_LowPolyCapsule";
+                AssetDatabase.CreateAsset(lowPolyCapsule, LOW_POLY_CAPSULE_PATH);
+            }
+        }
+
+        public static int ReplaceSphereAndCapsuleMeshes(GameObject root, Mesh lowPolySphere, Mesh lowPolyCapsule)
+        {
+            if (root == null) return 0;
+            int replaced = 0;
+            var filters = root.GetComponentsInChildren<MeshFilter>(true);
+            for (int i = 0; i < filters.Length; i++)
+            {
+                var mf = filters[i];
+                if (mf == null || mf.sharedMesh == null) continue;
+                string mName = mf.sharedMesh.name;
+                if (mName == "Sphere" && lowPolySphere != null)
+                {
+                    mf.sharedMesh = lowPolySphere;
+                    replaced++;
+                }
+                else if (mName == "Capsule" && lowPolyCapsule != null)
+                {
+                    mf.sharedMesh = lowPolyCapsule;
+                    replaced++;
+                }
+            }
+            return replaced;
+        }
+
+        private static void AddOutwardTri(System.Collections.Generic.List<int> tris, System.Collections.Generic.List<Vector3> verts, System.Collections.Generic.List<Vector3> norms, int a, int b, int c)
+        {
+            Vector3 v0 = verts[a], v1 = verts[b], v2 = verts[c];
+            Vector3 nAvg = norms[a] + norms[b] + norms[c];
+            if (Vector3.Dot(Vector3.Cross(v1 - v0, v2 - v0), nAvg) < 0f)
+            {
+                tris.Add(a); tris.Add(c); tris.Add(b);
+            }
+            else
+            {
+                tris.Add(a); tris.Add(b); tris.Add(c);
+            }
+        }
+
+        private static Mesh BuildLowPolySphereMesh(int lonSegments, int latSegments, float radius)
+        {
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var norms = new System.Collections.Generic.List<Vector3>();
+            var uvs = new System.Collections.Generic.List<Vector2>();
+            var tris = new System.Collections.Generic.List<int>();
+
+            int stride = lonSegments + 1;
+            for (int lat = 0; lat <= latSegments; lat++)
+            {
+                float v = (float)lat / latSegments;
+                float phi = v * Mathf.PI;
+                float sinPhi = Mathf.Sin(phi);
+                float cosPhi = Mathf.Cos(phi);
+
+                for (int lon = 0; lon <= lonSegments; lon++)
+                {
+                    float u = (float)lon / lonSegments;
+                    float theta = u * Mathf.PI * 2f;
+                    Vector3 n = new Vector3(sinPhi * Mathf.Cos(theta), cosPhi, sinPhi * Mathf.Sin(theta)).normalized;
+                    verts.Add(n * radius);
+                    norms.Add(n);
+                    uvs.Add(new Vector2(u, 1f - v));
+                }
+            }
+
+            for (int lat = 0; lat < latSegments; lat++)
+            {
+                for (int lon = 0; lon < lonSegments; lon++)
+                {
+                    int i0 = lat * stride + lon;
+                    int i1 = i0 + 1;
+                    int i2 = i0 + stride;
+                    int i3 = i2 + 1;
+                    if (lat != 0) AddOutwardTri(tris, verts, norms, i0, i1, i3);
+                    if (lat != latSegments - 1) AddOutwardTri(tris, verts, norms, i0, i3, i2);
+                }
+            }
+
+            var mesh = new Mesh();
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildLowPolyCapsuleMesh(int lonSegments, int hemiRings, float radius, float cylinderHeight)
+        {
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var norms = new System.Collections.Generic.List<Vector3>();
+            var uvs = new System.Collections.Generic.List<Vector2>();
+            var tris = new System.Collections.Generic.List<int>();
+
+            float halfCyl = cylinderHeight * 0.5f;
+            float totalH = cylinderHeight + radius * 2f;
+            var rings = new System.Collections.Generic.List<(float y, float r, float cy)>();
+
+            // Top hemisphere (pole down to top cylinder edge)
+            for (int r = 0; r <= hemiRings; r++)
+            {
+                float alpha = ((float)r / hemiRings) * (Mathf.PI * 0.5f);
+                rings.Add((halfCyl + Mathf.Cos(alpha) * radius, Mathf.Sin(alpha) * radius, halfCyl));
+            }
+            // Bottom hemisphere (bottom cylinder edge down to pole)
+            for (int r = 0; r <= hemiRings; r++)
+            {
+                float alpha = ((float)r / hemiRings) * (Mathf.PI * 0.5f);
+                rings.Add((-halfCyl - Mathf.Sin(alpha) * radius, Mathf.Cos(alpha) * radius, -halfCyl));
+            }
+
+            int stride = lonSegments + 1;
+            int ringCount = rings.Count;
+            for (int ri = 0; ri < ringCount; ri++)
+            {
+                var ring = rings[ri];
+                float v = (ring.y + totalH * 0.5f) / totalH;
+                for (int lon = 0; lon <= lonSegments; lon++)
+                {
+                    float u = (float)lon / lonSegments;
+                    float theta = u * Mathf.PI * 2f;
+                    float x = Mathf.Cos(theta) * ring.r;
+                    float z = Mathf.Sin(theta) * ring.r;
+                    Vector3 pos = new Vector3(x, ring.y, z);
+                    Vector3 n = (pos - new Vector3(0f, ring.cy, 0f)).normalized;
+                    if (n.sqrMagnitude < 0.001f) n = Vector3.up;
+                    verts.Add(pos);
+                    norms.Add(n);
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            for (int ri = 0; ri < ringCount - 1; ri++)
+            {
+                for (int lon = 0; lon < lonSegments; lon++)
+                {
+                    int i0 = ri * stride + lon;
+                    int i1 = i0 + 1;
+                    int i2 = i0 + stride;
+                    int i3 = i2 + 1;
+                    if (ri != 0) AddOutwardTri(tris, verts, norms, i0, i1, i3);
+                    if (ri != ringCount - 2) AddOutwardTri(tris, verts, norms, i0, i3, i2);
+                }
+            }
+
+            var mesh = new Mesh();
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
 
         public static int StripDecorativeColliders(GameObject root, bool keepRootCollider, bool keepHotspotColliders)
         {
@@ -724,6 +904,8 @@ namespace ARKlinikNusantara.EditorScripts
             }
             root.AddComponent<AR.ARBedManipulator>();
             StripDecorativeColliders(root, keepRootCollider: false, keepHotspotColliders: true);
+            EnsureLowPolyPrimitiveMeshes(out Mesh bedLpSphere, out Mesh bedLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, bedLpSphere, bedLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -791,6 +973,9 @@ namespace ARKlinikNusantara.EditorScripts
             if (dotCol != null) Object.DestroyImmediate(dotCol);
 
             dot.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("ReticleDotColor", Color.white, 0.8f, 0.1f, Color.white * 2.0f);
+
+            EnsureLowPolyPrimitiveMeshes(out Mesh retLpSphere, out Mesh retLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, retLpSphere, retLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -907,6 +1092,8 @@ namespace ARKlinikNusantara.EditorScripts
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
             StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
+            EnsureLowPolyPrimitiveMeshes(out Mesh itemLpSphere, out Mesh itemLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, itemLpSphere, itemLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -988,6 +1175,8 @@ namespace ARKlinikNusantara.EditorScripts
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
             StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
+            EnsureLowPolyPrimitiveMeshes(out Mesh itemLpSphere, out Mesh itemLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, itemLpSphere, itemLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1077,6 +1266,8 @@ namespace ARKlinikNusantara.EditorScripts
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
             StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
+            EnsureLowPolyPrimitiveMeshes(out Mesh itemLpSphere, out Mesh itemLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, itemLpSphere, itemLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1130,6 +1321,8 @@ namespace ARKlinikNusantara.EditorScripts
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
             StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
+            EnsureLowPolyPrimitiveMeshes(out Mesh itemLpSphere, out Mesh itemLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, itemLpSphere, itemLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1199,6 +1392,8 @@ namespace ARKlinikNusantara.EditorScripts
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
             StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
+            EnsureLowPolyPrimitiveMeshes(out Mesh itemLpSphere, out Mesh itemLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, itemLpSphere, itemLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1267,6 +1462,8 @@ namespace ARKlinikNusantara.EditorScripts
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
             StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
+            EnsureLowPolyPrimitiveMeshes(out Mesh itemLpSphere, out Mesh itemLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, itemLpSphere, itemLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1327,6 +1524,8 @@ namespace ARKlinikNusantara.EditorScripts
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
             StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
+            EnsureLowPolyPrimitiveMeshes(out Mesh itemLpSphere, out Mesh itemLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, itemLpSphere, itemLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1382,6 +1581,8 @@ namespace ARKlinikNusantara.EditorScripts
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
             StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
+            EnsureLowPolyPrimitiveMeshes(out Mesh itemLpSphere, out Mesh itemLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, itemLpSphere, itemLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1418,6 +1619,8 @@ namespace ARKlinikNusantara.EditorScripts
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
             StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
+            EnsureLowPolyPrimitiveMeshes(out Mesh itemLpSphere, out Mesh itemLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, itemLpSphere, itemLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1458,6 +1661,8 @@ namespace ARKlinikNusantara.EditorScripts
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
             StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
+            EnsureLowPolyPrimitiveMeshes(out Mesh itemLpSphere, out Mesh itemLpCapsule);
+            ReplaceSphereAndCapsuleMeshes(root, itemLpSphere, itemLpCapsule);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
