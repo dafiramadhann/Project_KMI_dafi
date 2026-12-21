@@ -22,6 +22,47 @@ namespace ARKlinikNusantara.EditorScripts
     {
         private const string PREFAB_DIR = "Assets/Resources/Prefabs";
         private const string MAT_DIR = "Assets/Resources/Prefabs/Materials";
+        private const string SHADOW_RECEIVER_SHADER_PATH = "Assets/MobileARTemplateAssets/Shaders/URPShadowReceiver.shader";
+
+        public static Shader EnsureShadowReceiverShaderAlwaysIncluded()
+        {
+            Shader shadowShader = AssetDatabase.LoadAssetAtPath<Shader>(SHADOW_RECEIVER_SHADER_PATH);
+            if (shadowShader == null)
+            {
+                Debug.LogWarning($"[PrefabGenerator] URPShadowReceiver.shader tidak ditemukan di {SHADOW_RECEIVER_SHADER_PATH}");
+                return null;
+            }
+
+            Object graphicsSettings = AssetDatabase.LoadAssetAtPath<Object>("ProjectSettings/GraphicsSettings.asset");
+            if (graphicsSettings != null)
+            {
+                var graphicsSO = new SerializedObject(graphicsSettings);
+                var alwaysIncluded = graphicsSO.FindProperty("m_AlwaysIncludedShaders");
+                if (alwaysIncluded != null && alwaysIncluded.isArray)
+                {
+                    bool exists = false;
+                    for (int i = 0; i < alwaysIncluded.arraySize; i++)
+                    {
+                        var elem = alwaysIncluded.GetArrayElementAtIndex(i);
+                        if (elem.objectReferenceValue == shadowShader)
+                        {
+                            exists = true;
+                            break;
+                        }
+                    }
+
+                    if (!exists)
+                    {
+                        int idx = alwaysIncluded.arraySize;
+                        alwaysIncluded.InsertArrayElementAtIndex(idx);
+                        alwaysIncluded.GetArrayElementAtIndex(idx).objectReferenceValue = shadowShader;
+                        graphicsSO.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                }
+            }
+
+            return shadowShader;
+        }
 
         [MenuItem("Klinik Nusantara/Generate 3D Prefabs")]
         public static void GenerateAllPrefabs()
@@ -649,7 +690,18 @@ namespace ARKlinikNusantara.EditorScripts
             SetHotspotField(hsAnkle, BodyPartArea.AnkleArea, PatientCondition.KeseleoRingan);
 
             // Komponen Shadow Receiver & Manipulasi Kasur (Drag/Rotate)
-            root.AddComponent<ARShadowPlaneSpawner>();
+            var shadowSpawner = root.AddComponent<ARShadowPlaneSpawner>();
+            var shadowShader = EnsureShadowReceiverShaderAlwaysIncluded();
+            if (shadowShader != null)
+            {
+                var spawnerSO = new SerializedObject(shadowSpawner);
+                var shaderProp = spawnerSO.FindProperty("shadowShader");
+                if (shaderProp != null)
+                {
+                    shaderProp.objectReferenceValue = shadowShader;
+                    spawnerSO.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
             root.AddComponent<AR.ARBedManipulator>();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);

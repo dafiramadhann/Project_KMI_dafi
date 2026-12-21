@@ -5487,7 +5487,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ef106765b55073d4ca7d221eadbc3e01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ARKlinikNusantara.Visuals.ARShadowPlaneSpawner
-  shadowShader: {fileID: 0}
+  shadowShader: {fileID: 4800000, guid: fe6cf1cb2ef0b4ee9a5e5eca8e61e129, type: 3}
   shadowColor: {r: 0.15, g: 0.18, b: 0.22, a: 1}
   planeSize: {x: 2, y: 2}
   heightOffset: 0.002

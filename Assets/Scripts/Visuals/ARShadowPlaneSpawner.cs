@@ -40,15 +40,11 @@ namespace ARKlinikNusantara.Visuals
                 Destroy(existingQuad.gameObject);
             }
 
-            if (shadowShader == null)
-            {
-                shadowShader = Shader.Find("URP Shadow Receiver") ?? Shader.Find("AR/ShadowReceiver");
-            }
-
-            // Lewati pembuatan Quad 2x2m jika shader shadow receiver khusus AR tidak tersedia,
+            // Lewati pembuatan Quad 2x2m jika shader shadow receiver khusus AR belum terpasang,
             // agar tidak memunculkan kotak putih/abu-abu solid di bawah kasur pasien.
             if (shadowShader == null)
             {
+                Debug.LogWarning("[ARShadowPlaneSpawner] shadowShader belum terpasang (null); bidang bayangan dilewati.");
                 return;
             }
 
