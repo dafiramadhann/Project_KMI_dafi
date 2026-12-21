@@ -24,6 +24,26 @@ namespace ARKlinikNusantara.EditorScripts
         private const string MAT_DIR = "Assets/Resources/Prefabs/Materials";
         private const string SHADOW_RECEIVER_SHADER_PATH = "Assets/MobileARTemplateAssets/Shaders/URPShadowReceiver.shader";
 
+        public static int StripDecorativeColliders(GameObject root, bool keepRootCollider, bool keepHotspotColliders)
+        {
+            if (root == null) return 0;
+            int removed = 0;
+            var colliders = root.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                var col = colliders[i];
+                if (col == null) continue;
+                bool keep = (keepRootCollider && col.gameObject == root) ||
+                            (keepHotspotColliders && col.GetComponent<PatientBodyHotspot>() != null);
+                if (!keep)
+                {
+                    Object.DestroyImmediate(col);
+                    removed++;
+                }
+            }
+            return removed;
+        }
+
         public static Shader EnsureShadowReceiverShaderAlwaysIncluded()
         {
             Shader shadowShader = AssetDatabase.LoadAssetAtPath<Shader>(SHADOW_RECEIVER_SHADER_PATH);
@@ -703,6 +723,7 @@ namespace ARKlinikNusantara.EditorScripts
                 }
             }
             root.AddComponent<AR.ARBedManipulator>();
+            StripDecorativeColliders(root, keepRootCollider: false, keepHotspotColliders: true);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -885,6 +906,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
+            StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -965,6 +987,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
+            StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1053,6 +1076,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
+            StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1105,6 +1129,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
+            StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1173,6 +1198,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
+            StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1240,6 +1266,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
+            StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1299,6 +1326,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
+            StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1353,6 +1381,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
+            StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1388,6 +1417,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
+            StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
@@ -1427,6 +1457,7 @@ namespace ARKlinikNusantara.EditorScripts
 
             root.AddComponent<ARItemOutlineHighlight>();
             root.AddComponent<ARItemFloatingJuice>();
+            StripDecorativeColliders(root, keepRootCollider: true, keepHotspotColliders: false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
