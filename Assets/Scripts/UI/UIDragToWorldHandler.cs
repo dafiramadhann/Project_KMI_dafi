@@ -32,6 +32,8 @@ namespace ARKlinikNusantara.UI
         private RectTransform ghostRectTransform;
         private Vector3 originalLocalScale;
         private bool isDragging = false;
+        private ScrollRect parentScrollRect;
+        private bool isForwardingScroll = false;
 
         private PatientTreatmentController treatmentController;
         private TreatmentUIController uiController;
@@ -59,6 +61,7 @@ namespace ARKlinikNusantara.UI
             {
                 rootCanvas = GetComponentInParent<Canvas>();
             }
+            parentScrollRect = GetComponentInParent<ScrollRect>();
         }
 
         private void Start()
@@ -96,6 +99,18 @@ namespace ARKlinikNusantara.UI
         {
             if (itemData == null || rootCanvas == null) return;
 
+            if (parentScrollRect == null) parentScrollRect = GetComponentInParent<ScrollRect>();
+            // Geser ke bawah pada kartu diteruskan ke ScrollRect agar anak mudah scroll daftar obat ke atas
+            if (parentScrollRect != null && eventData.delta.y < -1.5f && Mathf.Abs(eventData.delta.y) > Mathf.Abs(eventData.delta.x))
+            {
+                isForwardingScroll = true;
+                isDragging = false;
+                localRectTransform.localScale = originalLocalScale;
+                parentScrollRect.OnBeginDrag(eventData);
+                return;
+            }
+
+            isForwardingScroll = false;
             isDragging = true;
             localRectTransform.localScale = originalLocalScale * 1.05f;
 
@@ -110,6 +125,11 @@ namespace ARKlinikNusantara.UI
 
         public void OnDrag(PointerEventData eventData)
         {
+            if (isForwardingScroll)
+            {
+                parentScrollRect?.OnDrag(eventData);
+                return;
+            }
             if (ghostRectTransform == null || rootCanvas == null) return;
 
             // Posisikan ghost icon mengikuti ujung jari / kursor mouse
@@ -128,6 +148,13 @@ namespace ARKlinikNusantara.UI
 
         public void OnEndDrag(PointerEventData eventData)
         {
+            if (isForwardingScroll)
+            {
+                parentScrollRect?.OnEndDrag(eventData);
+                isForwardingScroll = false;
+                localRectTransform.localScale = originalLocalScale;
+                return;
+            }
             isDragging = false;
             localRectTransform.localScale = originalLocalScale;
 

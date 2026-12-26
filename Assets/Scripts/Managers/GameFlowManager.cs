@@ -514,9 +514,17 @@ namespace ARKlinikNusantara.Managers
         {
             ClearAllFloatingItems();
 
+            // Pastikan gelembung dialog maskot tidak mengintip di belakang modal penyelesaian
+            var mascotUI = FindAnyObjectByType<MascotUIController>(FindObjectsInactive.Include);
+            if (mascotUI != null)
+            {
+                mascotUI.HideAll();
+            }
+
             if (caseCompletedModal != null)
             {
                 caseCompletedModal.SetActive(true);
+                caseCompletedModal.transform.SetAsLastSibling();
                 var card = caseCompletedModal.transform.Find("SafeContent/Card") ??
                            caseCompletedModal.transform.Find("Card") ??
                            caseCompletedModal.transform;
@@ -526,10 +534,42 @@ namespace ARKlinikNusantara.Managers
                     if (card != null) card.localScale = Vector3.Lerp(Vector3.one * 0.90f, Vector3.one, t);
                 }, ARKlinikNusantara.Utilities.Ease.OutBack, true));
 
-                // Perbarui catatan Di Dunia Nyata dari PatientCaseData
-                var noteText = (card.Find("CompletionNoteText") ??
+                // Jaga teks badge prestasi tetap utuh dan tidak patah vertikal di layar HP ramping
+                var starTmp = card.Find("BadgeRow/StarRatingPill/StarRating")?.GetComponent<TextMeshProUGUI>();
+                if (starTmp != null)
+                {
+                    starTmp.text = "PRESTASI SEMPURNA";
+                    starTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                    starTmp.enableAutoSizing = true;
+                    starTmp.fontSizeMin = 18f;
+                    starTmp.fontSizeMax = 26f;
+                }
+                var doctorTmp = card.Find("BadgeRow/BadgeDoctorPill/BadgeDoctor")?.GetComponent<TextMeshProUGUI>();
+                if (doctorTmp != null)
+                {
+                    doctorTmp.text = "DOKTER CILIK TELADAN";
+                    doctorTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                    doctorTmp.enableAutoSizing = true;
+                    doctorTmp.fontSizeMin = 18f;
+                    doctorTmp.fontSizeMax = 26f;
+                }
+
+                // Perbarui catatan Di Dunia Nyata dari PatientCaseData (hanya targetkan CompletionNoteText)
+                var noteText = (card.Find("CompletionScrollView/Viewport/NoteBox/CompletionNoteText") ??
+                                card.Find("CompletionNoteText") ??
+                                caseCompletedModal.transform.Find("Card/CompletionScrollView/Viewport/NoteBox/CompletionNoteText") ??
                                 caseCompletedModal.transform.Find("Card/CompletionNoteText"))?.GetComponent<TextMeshProUGUI>();
-                if (noteText == null) noteText = caseCompletedModal.GetComponentInChildren<TextMeshProUGUI>();
+                if (noteText == null)
+                {
+                    foreach (var tmp in caseCompletedModal.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    {
+                        if (tmp != null && tmp.name == "CompletionNoteText")
+                        {
+                            noteText = tmp;
+                            break;
+                        }
+                    }
+                }
                 if (noteText != null && treatmentController != null && treatmentController.CurrentCase != null)
                 {
                     string srcLine = !string.IsNullOrEmpty(treatmentController.CurrentCase.SourceReference)
@@ -537,6 +577,17 @@ namespace ARKlinikNusantara.Managers
                         : "";
                     noteText.text = $"{treatmentController.CurrentCase.CorrectCompletionNote}{srcLine}";
                 }
+
+                // Rebuild layout kartu penyelesaian & reset posisi scroll ke paling atas
+                var badgeRowRt = card.Find("BadgeRow") as RectTransform;
+                if (badgeRowRt != null) LayoutRebuilder.ForceRebuildLayoutImmediate(badgeRowRt);
+                var noteBoxRt = card.Find("CompletionScrollView/Viewport/NoteBox") as RectTransform;
+                if (noteBoxRt != null) LayoutRebuilder.ForceRebuildLayoutImmediate(noteBoxRt);
+                var scrollTr = card.Find("CompletionScrollView");
+                if (scrollTr is RectTransform scrollRt) LayoutRebuilder.ForceRebuildLayoutImmediate(scrollRt);
+                if (card is RectTransform cardRt) LayoutRebuilder.ForceRebuildLayoutImmediate(cardRt);
+                var scrollRect = scrollTr != null ? scrollTr.GetComponent<ScrollRect>() : null;
+                if (scrollRect != null) scrollRect.verticalNormalizedPosition = 1f;
             }
 
             // Sinkronisasi data ke InventoryEncyclopediaManager & simpan metrik SDG

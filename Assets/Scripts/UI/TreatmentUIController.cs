@@ -378,10 +378,11 @@ namespace ARKlinikNusantara.UI
                 headerH = Mathf.Max(140f, headerRt.rect.height);
             }
 
-            // 2. Hitung tinggi laci terbuka agar ruang AR tengah >= 45% di semua rasio (19.5:9 >= 994 px dengan Maskot aktif)
-            float maxCombinedBudget = safeH * 0.55f;
-            float targetOpenDrawerH = Mathf.Clamp(safeH * 0.18f, 300f, 350f);
-            float budgetRemainingForDrawer = Mathf.Max(260f, maxCombinedBudget - headerH - 8f);
+            // 2. Angkat laci sedikit dari tepi bawah agar aman dari gesture bar & cukup tinggi untuk 2 baris penuh + ruang scroll jari
+            float drawerBottomOffset = isDrawerCollapsed ? 18f : 44f;
+            float maxCombinedBudget = safeH * 0.56f;
+            float targetOpenDrawerH = Mathf.Clamp(safeH * 0.27f, 440f, 540f);
+            float budgetRemainingForDrawer = Mathf.Max(320f, maxCombinedBudget - headerH - drawerBottomOffset - 8f);
             float drawerOpenH = Mathf.Min(targetOpenDrawerH, budgetRemainingForDrawer);
             float currentDrawerH = isDrawerCollapsed ? 62f : drawerOpenH;
 
@@ -390,11 +391,13 @@ namespace ARKlinikNusantara.UI
                 var drawerRt = drawerContainer.GetComponent<RectTransform>();
                 if (drawerRt != null)
                 {
+                    drawerRt.anchoredPosition = new Vector2(drawerRt.anchoredPosition.x, drawerBottomOffset);
                     drawerRt.sizeDelta = new Vector2(drawerRt.sizeDelta.x, currentDrawerH);
                     LayoutRebuilder.ForceRebuildLayoutImmediate(drawerRt);
                 }
                 UpdateDrawerToggleButtonLabel();
                 UpdateDrawerGridCellSize(safeW);
+                EnsureCenterScrollIndicator();
             }
 
             // 3. Posisikan DrawerGuideBanner tepat di atas laci (atau di bawah bila laci tersembunyi)
@@ -405,11 +408,103 @@ namespace ARKlinikNusantara.UI
                 {
                     LayoutRebuilder.ForceRebuildLayoutImmediate(bannerRt);
                     float bottomOffset = (drawerContainer != null && drawerContainer.activeSelf)
-                        ? currentDrawerH + 8f
-                        : 12f;
+                        ? (drawerBottomOffset + currentDrawerH + 8f)
+                        : 16f;
                     bannerRt.anchoredPosition = new Vector2(bannerRt.anchoredPosition.x, bottomOffset);
                 }
             }
+        }
+
+        private void EnsureCenterScrollIndicator()
+        {
+            if (drawerContainer == null) return;
+            var scrollTr = drawerContainer.transform.Find("DrawerScrollView");
+            var scrollRect = scrollTr != null ? scrollTr.GetComponent<ScrollRect>() : null;
+            if (scrollTr == null || scrollRect == null) return;
+
+            var scrollImg = scrollTr.GetComponent<Image>();
+            if (scrollImg != null)
+            {
+                scrollImg.raycastTarget = true;
+            }
+
+            var barTr = drawerContainer.transform.Find("CenterScrollBar");
+            GameObject barObj;
+            if (barTr == null)
+            {
+                barObj = new GameObject("CenterScrollBar", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Scrollbar));
+                barObj.transform.SetParent(drawerContainer.transform, false);
+
+                var slidingArea = new GameObject("Sliding Area", typeof(RectTransform));
+                slidingArea.transform.SetParent(barObj.transform, false);
+                var slideRt = slidingArea.GetComponent<RectTransform>();
+                slideRt.anchorMin = Vector2.zero;
+                slideRt.anchorMax = Vector2.one;
+                slideRt.offsetMin = Vector2.zero;
+                slideRt.offsetMax = Vector2.zero;
+
+                var handleObj = new GameObject("Handle", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                handleObj.transform.SetParent(slidingArea.transform, false);
+                var handleRt = handleObj.GetComponent<RectTransform>();
+                handleRt.anchorMin = Vector2.zero;
+                handleRt.anchorMax = Vector2.one;
+                handleRt.offsetMin = Vector2.zero;
+                handleRt.offsetMax = Vector2.zero;
+            }
+            else
+            {
+                barObj = barTr.gameObject;
+            }
+
+            var theme = UIThemeData.LoadDefault();
+            Sprite pillSprite = (theme != null && theme.pillFlatSprite != null) ? theme.pillFlatSprite : Resources.Load<Sprite>("UI/ui_pill_flat");
+
+            var barRt = barObj.GetComponent<RectTransform>();
+            barRt.anchorMin = new Vector2(0.5f, 0f);
+            barRt.anchorMax = new Vector2(0.5f, 1f);
+            barRt.pivot = new Vector2(0.5f, 0.5f);
+            barRt.offsetMin = new Vector2(-6f, 8f);
+            barRt.offsetMax = new Vector2(6f, -114f);
+
+            var trackImg = barObj.GetComponent<Image>();
+            Color trackCol = theme != null ? theme.primaryText : new Color(0.176f, 0.227f, 0.353f, 1f);
+            trackCol.a = 0.14f;
+            trackImg.color = trackCol;
+            if (pillSprite != null)
+            {
+                trackImg.sprite = pillSprite;
+                trackImg.type = Image.Type.Sliced;
+            }
+            trackImg.raycastTarget = true;
+
+            var handleTr = barObj.transform.Find("Sliding Area/Handle");
+            var handleRtRef = handleTr != null ? handleTr.GetComponent<RectTransform>() : null;
+            var handleImg = handleTr != null ? handleTr.GetComponent<Image>() : null;
+            if (handleImg != null)
+            {
+                Color handleCol = theme != null ? theme.primaryTeal : new Color(0.169f, 0.722f, 0.647f, 1f);
+                handleCol.a = 0.65f;
+                handleImg.color = handleCol;
+                if (pillSprite != null)
+                {
+                    handleImg.sprite = pillSprite;
+                    handleImg.type = Image.Type.Sliced;
+                }
+                handleImg.raycastTarget = true;
+            }
+
+            var scrollbar = barObj.GetComponent<Scrollbar>();
+            if (scrollbar != null && handleRtRef != null)
+            {
+                scrollbar.targetGraphic = handleImg;
+                scrollbar.handleRect = handleRtRef;
+                scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            }
+
+            scrollRect.verticalScrollbar = scrollbar;
+            scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+            barObj.transform.SetAsLastSibling();
+            barObj.SetActive(!isDrawerCollapsed);
         }
 
         private float UpdateDrawerGridCellSize(float fallbackSafeWidth = 980f)
@@ -417,6 +512,10 @@ namespace ARKlinikNusantara.UI
             if (drawerItemContainer == null) return 440f;
             var gridLayout = drawerItemContainer.GetComponent<GridLayoutGroup>();
             if (gridLayout == null) return 440f;
+
+            // Beri ruang scroll jari yang lega (60px) tepat di tengah antara dua kolom kartu
+            gridLayout.spacing = new Vector2(60f, 14f);
+            gridLayout.padding = new RectOffset(10, 10, 8, 28);
 
             var viewportRt = drawerItemContainer.parent as RectTransform;
             float viewportW = viewportRt != null ? viewportRt.rect.width : 0f;
@@ -436,7 +535,7 @@ namespace ARKlinikNusantara.UI
             float horizontalPadding = gridLayout.padding.left + gridLayout.padding.right;
             float spacingX = gridLayout.spacing.x;
             float usableW = Mathf.Max(400f, viewportW - horizontalPadding - spacingX);
-            float cellW = Mathf.Clamp(Mathf.Floor(usableW * 0.5f), 200f, 560f);
+            float cellW = Mathf.Clamp(Mathf.Floor(usableW * 0.5f), 200f, 520f);
 
             gridLayout.cellSize = new Vector2(cellW, 148f);
 
@@ -1273,8 +1372,8 @@ namespace ARKlinikNusantara.UI
             plateRect.anchorMin = new Vector2(0f, 0.5f);
             plateRect.anchorMax = new Vector2(0f, 0.5f);
             plateRect.pivot = new Vector2(0f, 0.5f);
-            plateRect.anchoredPosition = new Vector2(12f, 0f);
-            plateRect.sizeDelta = new Vector2(76f, 76f);
+            plateRect.anchoredPosition = new Vector2(10f, 0f);
+            plateRect.sizeDelta = new Vector2(72f, 72f);
 
             var plateImg = iconPlate.GetComponent<Image>();
             plateImg.color = theme != null ? theme.softYellowPlate : new Color(1.000f, 0.973f, 0.882f, 1f);
@@ -1309,7 +1408,7 @@ namespace ARKlinikNusantara.UI
             badgeRect.anchorMin = new Vector2(0f, 0.78f);
             badgeRect.anchorMax = new Vector2(0f, 0.78f);
             badgeRect.pivot = new Vector2(0f, 0.5f);
-            badgeRect.anchoredPosition = new Vector2(98f, 0f);
+            badgeRect.anchoredPosition = new Vector2(92f, 0f);
             badgeRect.sizeDelta = new Vector2(180f, 44f);
 
             var badgeImg = badgePlate.GetComponent<Image>();
@@ -1347,7 +1446,7 @@ namespace ARKlinikNusantara.UI
             var titleRect = titleObj.GetComponent<RectTransform>();
             titleRect.anchorMin = new Vector2(0f, 0.04f);
             titleRect.anchorMax = new Vector2(1f, 0.62f);
-            titleRect.offsetMin = new Vector2(98f, 0f);
+            titleRect.offsetMin = new Vector2(92f, 0f);
             titleRect.offsetMax = new Vector2(-10f, 0f);
 
             var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
@@ -1422,8 +1521,8 @@ namespace ARKlinikNusantara.UI
             plateRect.anchorMin = new Vector2(0f, 0.5f);
             plateRect.anchorMax = new Vector2(0f, 0.5f);
             plateRect.pivot = new Vector2(0f, 0.5f);
-            plateRect.anchoredPosition = new Vector2(12f, 0f);
-            plateRect.sizeDelta = new Vector2(76f, 76f);
+            plateRect.anchoredPosition = new Vector2(10f, 0f);
+            plateRect.sizeDelta = new Vector2(72f, 72f);
 
             var plateImg = iconPlate.GetComponent<Image>();
             plateImg.color = isHerbal
@@ -1468,7 +1567,7 @@ namespace ARKlinikNusantara.UI
             badgeRect.anchorMin = new Vector2(0f, 0.78f);
             badgeRect.anchorMax = new Vector2(0f, 0.78f);
             badgeRect.pivot = new Vector2(0f, 0.5f);
-            badgeRect.anchoredPosition = new Vector2(98f, 0f);
+            badgeRect.anchoredPosition = new Vector2(92f, 0f);
             badgeRect.sizeDelta = new Vector2(isHerbal ? 156f : 196f, 44f);
 
             var badgeImg = badgePlate.GetComponent<Image>();
@@ -1511,7 +1610,7 @@ namespace ARKlinikNusantara.UI
             var titleRect = titleObj.GetComponent<RectTransform>();
             titleRect.anchorMin = new Vector2(0f, 0.04f);
             titleRect.anchorMax = new Vector2(1f, 0.62f);
-            titleRect.offsetMin = new Vector2(98f, 0f);
+            titleRect.offsetMin = new Vector2(92f, 0f);
             titleRect.offsetMax = new Vector2(-10f, 0f);
 
             var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();

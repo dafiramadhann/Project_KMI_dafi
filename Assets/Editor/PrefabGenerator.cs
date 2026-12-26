@@ -26,6 +26,26 @@ namespace ARKlinikNusantara.EditorScripts
         private const string MESH_DIR = "Assets/Resources/Prefabs/Meshes";
         private const string LOW_POLY_SPHERE_PATH = "Assets/Resources/Prefabs/Meshes/Mesh_LowPolySphere.asset";
         private const string LOW_POLY_CAPSULE_PATH = "Assets/Resources/Prefabs/Meshes/Mesh_LowPolyCapsule.asset";
+        private const string HOTSPOT_RING_PATH = "Assets/Resources/Prefabs/Meshes/Mesh_HotspotRing.asset";
+        private const string DONI_FBX_PATH = "Assets/ThirdParty/ClinicARNusantara/Doni.fbx";
+        private const string DONI_TEX_PATH = "Assets/ThirdParty/ClinicARNusantara/Textures/Doni-Atlas.png";
+        private const string SITI_FBX_PATH = "Assets/ThirdParty/ClinicARNusantara/Siti.fbx";
+        private const string SITI_TEX_PATH = "Assets/ThirdParty/ClinicARNusantara/Textures/Siti-Atlas.png";
+        private const string BUDI_FBX_PATH = "Assets/ThirdParty/ClinicARNusantara/Budi.fbx";
+        private const string BUDI_TEX_PATH = "Assets/ThirdParty/ClinicARNusantara/Textures/Budi-Atlas.png";
+        private const string CLINIC_BED_FBX_PATH = "Assets/ThirdParty/ClinicARNusantara/ClinicBed.fbx";
+        private const string CLINIC_BED_TEX_PATH = "Assets/ThirdParty/ClinicARNusantara/Textures/ClinicBed.png";
+        private const string CABINET_FBX_PATH = "Assets/ThirdParty/ClinicARNusantara/BedsideCabinet.fbx";
+        private const string CABINET_TEX_PATH = "Assets/ThirdParty/ClinicARNusantara/Textures/BedsideCabinet-BaseColor.png";
+        private const string MONITOR_FBX_PATH = "Assets/ThirdParty/ClinicARNusantara/PatientMonitor.fbx";
+        private const string MONITOR_TEX_PATH = "Assets/ThirdParty/ClinicARNusantara/Textures/PatientMonitor-BaseColor.png";
+        private const string FIRST_AID_FBX_PATH = "Assets/ThirdParty/ClinicARNusantara/FirstAidKit.fbx";
+        private const string FIRST_AID_TEX_PATH = "Assets/ThirdParty/ClinicARNusantara/Textures/FirstAidKit-Atlas.png";
+        private const string IV_STAND_FBX_PATH = "Assets/ThirdParty/ClinicARNusantara/IVStand.fbx";
+        private const string IV_STAND_TEX_PATH = "Assets/ThirdParty/ClinicARNusantara/Textures/IVStand-Atlas.png";
+        private const string DONI_MAT_DIR = "Assets/ThirdParty/ClinicARNusantara/Materials";
+        private const string VERTEX_COLOR_SHADER_NAME = "KlinikNusantara/URP VertexColor Lit";
+        private const string WARM_COMPRESS_MESH_PATH = "Assets/Resources/Prefabs/Meshes/Mesh_WarmCompressCloth.asset";
 
         public static void EnsureLowPolyPrimitiveMeshes(out Mesh lowPolySphere, out Mesh lowPolyCapsule)
         {
@@ -264,6 +284,17 @@ namespace ARKlinikNusantara.EditorScripts
             return shadowShader;
         }
 
+        [MenuItem("Klinik Nusantara/Rebuild Patient Bed Prefab")]
+        public static void RebuildPatientBedPrefab()
+        {
+            Debug.Log("[PrefabGenerator] Membangun ulang Prefab_PatientBed...");
+            EnsureFolders();
+            CreatePatientBedPrefab();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[PrefabGenerator] Sukses! Prefab_PatientBed.prefab berhasil dibangun ulang.");
+        }
+
         [MenuItem("Klinik Nusantara/Generate 3D Prefabs")]
         public static void GenerateAllPrefabs()
         {
@@ -406,145 +437,229 @@ namespace ARKlinikNusantara.EditorScripts
 
             GameObject root = new GameObject("PatientBed");
 
-            // 1. Rangka Kasur Rumah Sakit (Medical Bed Frame) - PBR Enamel Halus
-            GameObject bedFrame = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            bedFrame.name = "BedFrame";
-            bedFrame.transform.SetParent(root.transform, false);
-            bedFrame.transform.localPosition = new Vector3(0f, -0.05f, 0f);
-            bedFrame.transform.localScale = new Vector3(0.82f, 0.10f, 1.62f);
-            bedFrame.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("HospitalFrame", new Color(0.92f, 0.94f, 0.96f), 0.78f, 0.20f);
+            // 1. Kasur Klinik (ClinicBed.fbx jika tersedia; fallback ke primitif lama)
+            GameObject clinicBedFbx = AssetDatabase.LoadAssetAtPath<GameObject>(CLINIC_BED_FBX_PATH);
+            bool useClinicBedFbx = clinicBedFbx != null;
+            const float BED_UNIFORM_SCALE = 0.90f;
+            float mattressTopY = 0.17f;
 
-            // Kasur Busa Medis (Mattress) - Kain Halus Matte
-            GameObject mattress = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            mattress.name = "Mattress";
-            mattress.transform.SetParent(root.transform, false);
-            mattress.transform.localPosition = new Vector3(0f, 0.08f, 0f);
-            mattress.transform.localScale = new Vector3(0.78f, 0.18f, 1.56f);
-            mattress.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("MattressSheet", new Color(0.92f, 0.96f, 1.0f), 0.05f, 0.0f);
-
-            // Sandaran Kepala (Headboard)
-            GameObject headboard = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            headboard.name = "Headboard";
-            headboard.transform.SetParent(root.transform, false);
-            headboard.transform.localPosition = new Vector3(0f, 0.22f, 0.80f);
-            headboard.transform.localScale = new Vector3(0.82f, 0.44f, 0.08f);
-            headboard.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("HospitalFrame", new Color(0.92f, 0.94f, 0.96f), 0.78f, 0.20f);
-
-            // Sandaran Kaki (Footboard)
-            GameObject footboard = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            footboard.name = "Footboard";
-            footboard.transform.SetParent(root.transform, false);
-            footboard.transform.localPosition = new Vector3(0f, 0.14f, -0.80f);
-            footboard.transform.localScale = new Vector3(0.82f, 0.32f, 0.08f);
-            footboard.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("HospitalFrame", new Color(0.92f, 0.94f, 0.96f), 0.78f, 0.20f);
-
-            // Pagar Pengaman Samping Kasur (Side Safety Rails) - Stainless Steel Chrome
-            for (int side = -1; side <= 1; side += 2)
+            if (useClinicBedFbx)
             {
-                GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                rail.name = $"SideRail_{(side > 0 ? "R" : "L")}";
-                rail.transform.SetParent(root.transform, false);
-                rail.transform.localPosition = new Vector3(side * 0.41f, 0.22f, 0.15f);
-                rail.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                rail.transform.localScale = new Vector3(0.025f, 0.35f, 0.025f);
-                rail.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BedLegMetal", new Color(0.78f, 0.82f, 0.86f), 0.90f, 0.88f);
-            }
+                ConfigureClinicBedImportSettingsAndMaterials(out Material bedMat);
 
-            // Kaki Kasur dengan Roda Klinis (Bed Legs & Casters)
-            for (int x = -1; x <= 1; x += 2)
-            {
-                for (int z = -1; z <= 1; z += 2)
+                GameObject bedInst = Object.Instantiate(clinicBedFbx, root.transform, false);
+                bedInst.name = "ClinicBed_FBX";
+                bedInst.transform.localPosition = Vector3.zero;
+                // Preserve the FBX root's imported X rotation (single-mesh FBX stores Blender Z-up -> Y-up on root)
+                bedInst.transform.localRotation = Quaternion.Euler(0f, -90f, 0f) * bedInst.transform.localRotation;
+                bedInst.transform.localScale = Vector3.one * BED_UNIFORM_SCALE;
+
+                bool hasBedBounds = false;
+                Bounds bedBounds = default;
+                foreach (var r in bedInst.GetComponentsInChildren<Renderer>(true))
                 {
-                    GameObject leg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    leg.name = $"BedLeg_{x}_{z}";
-                    leg.transform.SetParent(root.transform, false);
-                    leg.transform.localPosition = new Vector3(x * 0.36f, -0.22f, z * 0.70f);
-                    leg.transform.localScale = new Vector3(0.045f, 0.14f, 0.045f);
-                    leg.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BedLegMetal", new Color(0.78f, 0.82f, 0.86f), 0.90f, 0.88f);
-
-                    // Roda kecil klinis dengan karet hitam halus
-                    GameObject wheel = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    wheel.name = "Wheel";
-                    wheel.transform.SetParent(leg.transform, false);
-                    wheel.transform.localPosition = new Vector3(0f, -0.95f, 0f);
-                    wheel.transform.localScale = new Vector3(1.4f, 0.6f, 1.4f);
-                    wheel.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("WheelBlack", new Color(0.18f, 0.18f, 0.20f), 0.25f, 0.05f);
+                    r.sharedMaterial = bedMat;
+                    if (!hasBedBounds) { bedBounds = r.bounds; hasBedBounds = true; }
+                    else bedBounds.Encapsulate(r.bounds);
                 }
+                if (hasBedBounds)
+                {
+                    bedInst.transform.localPosition += new Vector3(
+                        -bedBounds.center.x,
+                        -bedBounds.min.y,
+                        -bedBounds.center.z
+                    );
+                }
+
+                // Tinggi permukaan kasur teal di ClinicBed.blend adalah Z = 0.510
+                mattressTopY = 0.510f * BED_UNIFORM_SCALE;
+            }
+            else
+            {
+                // 1. Rangka Kasur Rumah Sakit (Medical Bed Frame) - PBR Enamel Halus
+                GameObject bedFrame = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bedFrame.name = "BedFrame";
+                bedFrame.transform.SetParent(root.transform, false);
+                bedFrame.transform.localPosition = new Vector3(0f, -0.05f, 0f);
+                bedFrame.transform.localScale = new Vector3(0.82f, 0.10f, 1.62f);
+                bedFrame.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("HospitalFrame", new Color(0.92f, 0.94f, 0.96f), 0.78f, 0.20f);
+
+                // Kasur Busa Medis (Mattress) - Kain Halus Matte
+                GameObject mattress = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                mattress.name = "Mattress";
+                mattress.transform.SetParent(root.transform, false);
+                mattress.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+                mattress.transform.localScale = new Vector3(0.78f, 0.18f, 1.56f);
+                mattress.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("MattressSheet", new Color(0.92f, 0.96f, 1.0f), 0.05f, 0.0f);
+
+                // Sandaran Kepala (Headboard)
+                GameObject headboard = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                headboard.name = "Headboard";
+                headboard.transform.SetParent(root.transform, false);
+                headboard.transform.localPosition = new Vector3(0f, 0.22f, 0.80f);
+                headboard.transform.localScale = new Vector3(0.82f, 0.44f, 0.08f);
+                headboard.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("HospitalFrame", new Color(0.92f, 0.94f, 0.96f), 0.78f, 0.20f);
+
+                // Sandaran Kaki (Footboard)
+                GameObject footboard = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                footboard.name = "Footboard";
+                footboard.transform.SetParent(root.transform, false);
+                footboard.transform.localPosition = new Vector3(0f, 0.14f, -0.80f);
+                footboard.transform.localScale = new Vector3(0.82f, 0.32f, 0.08f);
+                footboard.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("HospitalFrame", new Color(0.92f, 0.94f, 0.96f), 0.78f, 0.20f);
+
+                // Pagar Pengaman Samping Kasur (Side Safety Rails) - Stainless Steel Chrome
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    rail.name = $"SideRail_{(side > 0 ? "R" : "L")}";
+                    rail.transform.SetParent(root.transform, false);
+                    rail.transform.localPosition = new Vector3(side * 0.41f, 0.22f, 0.15f);
+                    rail.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    rail.transform.localScale = new Vector3(0.025f, 0.35f, 0.025f);
+                    rail.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BedLegMetal", new Color(0.78f, 0.82f, 0.86f), 0.90f, 0.88f);
+                }
+
+                // Kaki Kasur dengan Roda Klinis (Bed Legs & Casters)
+                for (int x = -1; x <= 1; x += 2)
+                {
+                    for (int z = -1; z <= 1; z += 2)
+                    {
+                        GameObject leg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        leg.name = $"BedLeg_{x}_{z}";
+                        leg.transform.SetParent(root.transform, false);
+                        leg.transform.localPosition = new Vector3(x * 0.36f, -0.22f, z * 0.70f);
+                        leg.transform.localScale = new Vector3(0.045f, 0.14f, 0.045f);
+                        leg.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BedLegMetal", new Color(0.78f, 0.82f, 0.86f), 0.90f, 0.88f);
+
+                        // Roda kecil klinis dengan karet hitam halus
+                        GameObject wheel = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                        wheel.name = "Wheel";
+                        wheel.transform.SetParent(leg.transform, false);
+                        wheel.transform.localPosition = new Vector3(0f, -0.95f, 0f);
+                        wheel.transform.localScale = new Vector3(1.4f, 0.6f, 1.4f);
+                        wheel.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("WheelBlack", new Color(0.18f, 0.18f, 0.20f), 0.25f, 0.05f);
+                    }
+                }
+
+                // Bantal Lembut Pasien (Comfortable Pillow) - Lembut Matte
+                GameObject pillow = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                pillow.name = "Pillow";
+                pillow.transform.SetParent(root.transform, false);
+                pillow.transform.localPosition = new Vector3(0f, 0.20f, 0.55f);
+                pillow.transform.localScale = new Vector3(0.58f, 0.10f, 0.30f);
+                pillow.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("PillowCloth", new Color(1.0f, 0.98f, 0.92f), 0.05f, 0.0f);
             }
 
-            // Bantal Lembut Pasien (Comfortable Pillow) - Lembut Matte
-            GameObject pillow = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            pillow.name = "Pillow";
-            pillow.transform.SetParent(root.transform, false);
-            pillow.transform.localPosition = new Vector3(0f, 0.20f, 0.55f);
-            pillow.transform.localScale = new Vector3(0.58f, 0.10f, 0.30f);
-            pillow.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("PillowCloth", new Color(1.0f, 0.98f, 0.92f), 0.05f, 0.0f);
+            float legacyDeltaY = mattressTopY - 0.17f;
 
-            // Selimut Pasien Rumah Sakit (Medical Hospital Blanket) - Kain Teal Halus
+            // Selimut Pasien Rumah Sakit (Medical Hospital Blanket) - Kain Teal Halus (untuk fallback Budi)
             GameObject blanket = GameObject.CreatePrimitive(PrimitiveType.Cube);
             blanket.name = "PatientBlanket";
             blanket.transform.SetParent(root.transform, false);
-            blanket.transform.localPosition = new Vector3(0f, 0.23f, -0.25f);
-            blanket.transform.localScale = new Vector3(0.76f, 0.16f, 0.98f);
+            blanket.transform.localPosition = new Vector3(0f, 0.23f + legacyDeltaY, -0.25f);
+            blanket.transform.localScale = new Vector3(useClinicBedFbx ? 0.70f : 0.76f, 0.16f, 0.98f);
             blanket.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BlanketTeal", new Color(0.12f, 0.55f, 0.48f), 0.08f, 0.0f);
 
             // Lipatan Putih di Tepi Selimut (Blanket Fold Trim)
             GameObject blanketTrim = GameObject.CreatePrimitive(PrimitiveType.Cube);
             blanketTrim.name = "BlanketTrim";
             blanketTrim.transform.SetParent(root.transform, false);
-            blanketTrim.transform.localPosition = new Vector3(0f, 0.25f, 0.24f);
-            blanketTrim.transform.localScale = new Vector3(0.77f, 0.13f, 0.10f);
+            blanketTrim.transform.localPosition = new Vector3(0f, 0.25f + legacyDeltaY, 0.24f);
+            blanketTrim.transform.localScale = new Vector3(useClinicBedFbx ? 0.71f : 0.77f, 0.13f, 0.10f);
             blanketTrim.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("SheetWhite", new Color(0.96f, 0.98f, 1.0f), 0.08f, 0.0f);
 
-            // 1b. Tiang Infus Medis (Stainless Steel IV Stand) di samping kasur
-            GameObject ivStand = new GameObject("IVStand");
-            ivStand.transform.SetParent(root.transform, false);
-            ivStand.transform.localPosition = new Vector3(0.55f, 0f, 0.65f);
-
-            GameObject ivPole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ivPole.name = "Pole";
-            ivPole.transform.SetParent(ivStand.transform, false);
-            ivPole.transform.localPosition = new Vector3(0f, 0.55f, 0f);
-            ivPole.transform.localScale = new Vector3(0.025f, 0.70f, 0.025f);
-            ivPole.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BedLegMetal", new Color(0.82f, 0.85f, 0.88f), 0.95f, 0.90f);
-
-            for (int r = 0; r < 4; r++)
+            // 1b. Tiang Infus Medis (IVStand.fbx jika tersedia; fallback ke primitif lama)
+            bool hasCabinetFbx = AssetDatabase.LoadAssetAtPath<GameObject>(CABINET_FBX_PATH) != null;
+            GameObject ivStandFbx = AssetDatabase.LoadAssetAtPath<GameObject>(IV_STAND_FBX_PATH);
+            if (ivStandFbx != null)
             {
-                GameObject ivLeg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                ivLeg.name = $"IVLeg_{r}";
-                ivLeg.transform.SetParent(ivStand.transform, false);
-                ivLeg.transform.localPosition = new Vector3(0f, -0.15f, 0f);
-                ivLeg.transform.localRotation = Quaternion.Euler(90f, r * 90f, 0f);
-                ivLeg.transform.localScale = new Vector3(0.02f, 0.15f, 0.02f);
-                ivLeg.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BedLegMetal", new Color(0.82f, 0.85f, 0.88f), 0.95f, 0.90f);
+                ConfigureIVStandImportSettingsAndMaterials(out Material ivMat);
+                GameObject ivStand = Object.Instantiate(ivStandFbx, root.transform, false);
+                ivStand.name = "IVStand";
+                ivStand.transform.localPosition = Vector3.zero;
+                // Face mid-pole chart paper & IV bag label forward-left toward player camera
+                ivStand.transform.localRotation = Quaternion.Euler(0f, 160f, 0f) * ivStand.transform.localRotation;
+                ivStand.transform.localScale = Vector3.one;
+
+                bool hasIvBounds = false;
+                Bounds ivBounds = default;
+                foreach (var r in ivStand.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.sharedMaterial = ivMat;
+                    if (!hasIvBounds) { ivBounds = r.bounds; hasIvBounds = true; }
+                    else ivBounds.Encapsulate(r.bounds);
+                }
+
+                Vector3 targetPos = useClinicBedFbx
+                    ? new Vector3(0.64f, 0f, 0.78f)
+                    : new Vector3(0.58f, -0.22f, 0.72f);
+                if (hasIvBounds)
+                {
+                    ivStand.transform.localPosition = new Vector3(
+                        targetPos.x - ivBounds.center.x,
+                        targetPos.y - ivBounds.min.y,
+                        targetPos.z - ivBounds.center.z
+                    );
+                }
+                else
+                {
+                    ivStand.transform.localPosition = targetPos;
+                }
             }
+            else
+            {
+                GameObject ivStand = new GameObject("IVStand");
+                ivStand.transform.SetParent(root.transform, false);
+                ivStand.transform.localPosition = useClinicBedFbx
+                    ? new Vector3(hasCabinetFbx ? 0.62f : 0.58f, 0.17f, hasCabinetFbx ? 0.78f : 0.72f)
+                    : new Vector3(0.55f, 0f, 0.65f);
 
-            GameObject ivHook = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ivHook.name = "Hook";
-            ivHook.transform.SetParent(ivStand.transform, false);
-            ivHook.transform.localPosition = new Vector3(0f, 1.25f, 0f);
-            ivHook.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            ivHook.transform.localScale = new Vector3(0.015f, 0.12f, 0.015f);
-            ivHook.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BedLegMetal", new Color(0.82f, 0.85f, 0.88f), 0.95f, 0.90f);
+                GameObject ivPole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                ivPole.name = "Pole";
+                ivPole.transform.SetParent(ivStand.transform, false);
+                ivPole.transform.localPosition = new Vector3(0f, 0.55f, 0f);
+                ivPole.transform.localScale = new Vector3(0.025f, 0.70f, 0.025f);
+                ivPole.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BedLegMetal", new Color(0.82f, 0.85f, 0.88f), 0.95f, 0.90f);
 
-            GameObject salineBag = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            salineBag.name = "SalineBag";
-            salineBag.transform.SetParent(ivStand.transform, false);
-            salineBag.transform.localPosition = new Vector3(-0.08f, 1.10f, 0f);
-            salineBag.transform.localScale = new Vector3(0.08f, 0.18f, 0.04f);
-            salineBag.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("SalineClear", new Color(0.85f, 0.95f, 1.0f, 0.75f), 0.85f, 0.1f);
+                for (int r = 0; r < 4; r++)
+                {
+                    GameObject ivLeg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    ivLeg.name = $"IVLeg_{r}";
+                    ivLeg.transform.SetParent(ivStand.transform, false);
+                    ivLeg.transform.localPosition = new Vector3(0f, -0.15f, 0f);
+                    ivLeg.transform.localRotation = Quaternion.Euler(90f, r * 90f, 0f);
+                    ivLeg.transform.localScale = new Vector3(0.02f, 0.15f, 0.02f);
+                    ivLeg.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BedLegMetal", new Color(0.82f, 0.85f, 0.88f), 0.95f, 0.90f);
+                }
 
-            GameObject dripChamber = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            dripChamber.name = "DripChamber";
-            dripChamber.transform.SetParent(salineBag.transform, false);
-            dripChamber.transform.localPosition = new Vector3(0f, -0.65f, 0f);
-            dripChamber.transform.localScale = new Vector3(0.35f, 0.20f, 0.35f);
-            dripChamber.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("SalineClear", new Color(0.85f, 0.95f, 1.0f, 0.80f), 0.85f, 0.1f);
+                GameObject ivHook = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                ivHook.name = "Hook";
+                ivHook.transform.SetParent(ivStand.transform, false);
+                ivHook.transform.localPosition = new Vector3(0f, 1.25f, 0f);
+                ivHook.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                ivHook.transform.localScale = new Vector3(0.015f, 0.12f, 0.015f);
+                ivHook.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("BedLegMetal", new Color(0.82f, 0.85f, 0.88f), 0.95f, 0.90f);
+
+                GameObject salineBag = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                salineBag.name = "SalineBag";
+                salineBag.transform.SetParent(ivStand.transform, false);
+                salineBag.transform.localPosition = new Vector3(-0.08f, 1.10f, 0f);
+                salineBag.transform.localScale = new Vector3(0.08f, 0.18f, 0.04f);
+                salineBag.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("SalineClear", new Color(0.85f, 0.95f, 1.0f, 0.75f), 0.85f, 0.1f);
+
+                GameObject dripChamber = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                dripChamber.name = "DripChamber";
+                dripChamber.transform.SetParent(salineBag.transform, false);
+                dripChamber.transform.localPosition = new Vector3(0f, -0.65f, 0f);
+                dripChamber.transform.localScale = new Vector3(0.35f, 0.20f, 0.35f);
+                dripChamber.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("SalineClear", new Color(0.85f, 0.95f, 1.0f, 0.80f), 0.85f, 0.1f);
+            }
 
             // 1c. Monitor Tanda Vital Pasien (Bedside Vital Signs Monitor)
             GameObject monitorStand = new GameObject("VitalsMonitor");
             monitorStand.transform.SetParent(root.transform, false);
-            monitorStand.transform.localPosition = new Vector3(-0.52f, 0.28f, 0.70f);
+            monitorStand.transform.localPosition = useClinicBedFbx ? new Vector3(-0.56f, 0.56f, 0.62f) : new Vector3(-0.52f, 0.28f, 0.70f);
 
             GameObject monArm = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             monArm.name = "Arm";
@@ -571,6 +686,7 @@ namespace ARKlinikNusantara.EditorScripts
             // 2. Karakter Pasien Anak Stylized (Cute Low-Poly Pediatric Patient)
             GameObject patientRoot = new GameObject("PatientCharacter");
             patientRoot.transform.SetParent(root.transform, false);
+            patientRoot.transform.localPosition = new Vector3(0f, legacyDeltaY, 0f);
 
             // Badan & Baju Pasien (Gown) - Katun Halus Mint
             GameObject torso = GameObject.CreatePrimitive(PrimitiveType.Capsule);
@@ -819,51 +935,180 @@ namespace ARKlinikNusantara.EditorScripts
             // 4. Meja Nakas & Monitor Detak Jantung di Samping Kanan (Bedside Cabinet & Monitor)
             GameObject cabinet = new GameObject("BedsideCabinet");
             cabinet.transform.SetParent(root.transform, false);
-            cabinet.transform.localPosition = new Vector3(0.54f, -0.06f, 0.42f);
 
-            GameObject cabinetBody = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            cabinetBody.name = "CabinetBody";
-            cabinetBody.transform.SetParent(cabinet.transform, false);
-            cabinetBody.transform.localScale = new Vector3(0.28f, 0.32f, 0.28f);
-            cabinetBody.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("HospitalFrame", new Color(0.94f, 0.95f, 0.98f), 0.78f, 0.20f);
+            GameObject cabinetFbx = AssetDatabase.LoadAssetAtPath<GameObject>(CABINET_FBX_PATH);
+            bool useCabinetFbx = cabinetFbx != null;
+            float cabTopLocalY;
+
+            if (useCabinetFbx)
+            {
+                ConfigureBedsideCabinetImportSettingsAndMaterials(out Material cabMat);
+                cabinet.transform.localPosition = useClinicBedFbx
+                    ? new Vector3(0.62f, 0f, 0.36f)
+                    : new Vector3(0.58f, -0.22f, 0.42f);
+
+                GameObject cabInst = Object.Instantiate(cabinetFbx, cabinet.transform, false);
+                cabInst.name = "BedsideCabinet_FBX";
+                cabInst.transform.localPosition = Vector3.zero;
+                cabInst.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * cabInst.transform.localRotation;
+                cabInst.transform.localScale = Vector3.one * 0.42f;
+
+                bool hasCabBounds = false;
+                Bounds cabBounds = default;
+                foreach (var r in cabInst.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.sharedMaterial = cabMat;
+                    if (!hasCabBounds) { cabBounds = r.bounds; hasCabBounds = true; }
+                    else cabBounds.Encapsulate(r.bounds);
+                }
+                if (hasCabBounds)
+                {
+                    Vector3 worldCenter = cabinet.transform.position;
+                    cabInst.transform.localPosition += new Vector3(
+                        worldCenter.x - cabBounds.center.x,
+                        worldCenter.y - cabBounds.min.y,
+                        worldCenter.z - cabBounds.center.z
+                    );
+                    cabTopLocalY = cabBounds.max.y - cabBounds.min.y;
+                }
+                else
+                {
+                    cabTopLocalY = 0.42f;
+                }
+            }
+            else
+            {
+                cabinet.transform.localPosition = useClinicBedFbx ? new Vector3(0.58f, 0.21f, 0.34f) : new Vector3(0.54f, -0.06f, 0.42f);
+
+                GameObject cabinetBody = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cabinetBody.name = "CabinetBody";
+                cabinetBody.transform.SetParent(cabinet.transform, false);
+                cabinetBody.transform.localScale = useClinicBedFbx ? new Vector3(0.28f, 0.42f, 0.28f) : new Vector3(0.28f, 0.32f, 0.28f);
+                cabinetBody.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("HospitalFrame", new Color(0.94f, 0.95f, 0.98f), 0.78f, 0.20f);
+                cabTopLocalY = useClinicBedFbx ? 0.21f : 0.16f;
+            }
 
             // Monitor Detak Jantung (Heart Rate / ECG Monitor)
-            GameObject ecgScreen = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            ecgScreen.name = "ECGMonitor";
-            ecgScreen.transform.SetParent(cabinet.transform, false);
-            ecgScreen.transform.localPosition = new Vector3(0f, 0.26f, 0f);
-            ecgScreen.transform.localRotation = Quaternion.Euler(0f, -25f, 0f);
-            ecgScreen.transform.localScale = new Vector3(0.22f, 0.16f, 0.06f);
-            ecgScreen.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("MonitorDark", new Color(0.08f, 0.10f, 0.14f), 0.75f, 0.10f);
+            GameObject monitorFbx = AssetDatabase.LoadAssetAtPath<GameObject>(MONITOR_FBX_PATH);
+            if (monitorFbx != null)
+            {
+                ConfigurePatientMonitorImportSettingsAndMaterials(out Material monMat);
+                GameObject monInst = Object.Instantiate(monitorFbx, cabinet.transform, false);
+                monInst.name = "ECGMonitor";
+                monInst.transform.localPosition = Vector3.zero;
+                // Face the blue ECG screen forward (-Z, toward drawers / player camera)
+                monInst.transform.localRotation = Quaternion.Euler(0f, 85f, 0f) * monInst.transform.localRotation;
+                monInst.transform.localScale = Vector3.one * 0.22f;
 
-            // Garis Detak Jantung Hijau Menyala (Green Vital Wave with Bloom Emission)
-            GameObject ecgWave = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            ecgWave.name = "ECGWave";
-            ecgWave.transform.SetParent(ecgScreen.transform, false);
-            ecgWave.transform.localPosition = new Vector3(0f, 0f, -0.55f);
-            ecgWave.transform.localScale = new Vector3(0.85f, 0.15f, 0.1f);
-            ecgWave.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("ECGGlowingGreen", new Color(0.1f, 1.0f, 0.45f), 0.5f, 0.0f, new Color(0.1f, 1.0f, 0.45f) * 2.2f);
+                bool hasMonBounds = false;
+                Bounds monBounds = default;
+                foreach (var r in monInst.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.sharedMaterial = monMat;
+                    if (!hasMonBounds) { monBounds = r.bounds; hasMonBounds = true; }
+                    else monBounds.Encapsulate(r.bounds);
+                }
+                if (hasMonBounds)
+                {
+                    Vector2 targetLocalXZ = useCabinetFbx ? new Vector2(0.01f, 0.055f) : Vector2.zero;
+                    Vector3 targetWorld = cabinet.transform.TransformPoint(new Vector3(targetLocalXZ.x, cabTopLocalY, targetLocalXZ.y));
+                    monInst.transform.localPosition += new Vector3(
+                        targetWorld.x - monBounds.center.x,
+                        targetWorld.y - monBounds.min.y,
+                        targetWorld.z - monBounds.center.z
+                    );
+                }
+            }
+            else
+            {
+                GameObject ecgScreen = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                ecgScreen.name = "ECGMonitor";
+                ecgScreen.transform.SetParent(cabinet.transform, false);
+                if (useCabinetFbx)
+                {
+                    ecgScreen.transform.localPosition = new Vector3(-0.04f, cabTopLocalY + 0.07f, 0.08f);
+                    ecgScreen.transform.localRotation = Quaternion.Euler(0f, -20f, 0f);
+                    ecgScreen.transform.localScale = new Vector3(0.20f, 0.14f, 0.05f);
+                }
+                else
+                {
+                    ecgScreen.transform.localPosition = new Vector3(0f, useClinicBedFbx ? 0.31f : 0.26f, 0f);
+                    ecgScreen.transform.localRotation = Quaternion.Euler(0f, -25f, 0f);
+                    ecgScreen.transform.localScale = new Vector3(0.22f, 0.16f, 0.06f);
+                }
+                ecgScreen.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("MonitorDark", new Color(0.08f, 0.10f, 0.14f), 0.75f, 0.10f);
 
-            // Kotak P3K di atas meja nakas (First Aid Kit)
-            GameObject aidKit = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            aidKit.name = "FirstAidKit";
-            aidKit.transform.SetParent(cabinet.transform, false);
-            aidKit.transform.localPosition = new Vector3(0f, 0.19f, -0.04f);
-            aidKit.transform.localScale = new Vector3(0.14f, 0.06f, 0.10f);
-            aidKit.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("KitWhite", Color.white, 0.65f, 0.05f);
+                // Garis Detak Jantung Hijau Menyala (Green Vital Wave with Bloom Emission)
+                GameObject ecgWave = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                ecgWave.name = "ECGWave";
+                ecgWave.transform.SetParent(ecgScreen.transform, false);
+                ecgWave.transform.localPosition = new Vector3(0f, 0f, -0.55f);
+                ecgWave.transform.localScale = new Vector3(0.85f, 0.15f, 0.1f);
+                ecgWave.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("ECGGlowingGreen", new Color(0.1f, 1.0f, 0.45f), 0.5f, 0.0f, new Color(0.1f, 1.0f, 0.45f) * 2.2f);
+            }
 
-            GameObject kitCross = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            kitCross.name = "KitCross";
-            kitCross.transform.SetParent(aidKit.transform, false);
-            kitCross.transform.localPosition = new Vector3(0f, 0.55f, 0f);
-            kitCross.transform.localScale = new Vector3(0.35f, 0.1f, 0.35f);
-            kitCross.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("CrossRed", new Color(0.92f, 0.18f, 0.18f), 0.35f, 0.0f);
+            // Kotak P3K di atas meja nakas (FirstAidKit.fbx jika tersedia; fallback ke primitif lama)
+            GameObject firstAidFbx = AssetDatabase.LoadAssetAtPath<GameObject>(FIRST_AID_FBX_PATH);
+            if (firstAidFbx != null)
+            {
+                ConfigureFirstAidKitImportSettingsAndMaterials(out Material kitMat);
+                GameObject kitInst = Object.Instantiate(firstAidFbx, cabinet.transform, false);
+                kitInst.name = "FirstAidKit";
+                kitInst.transform.localPosition = Vector3.zero;
+                kitInst.transform.localRotation = Quaternion.Euler(0f, 192f, 0f) * kitInst.transform.localRotation;
+                kitInst.transform.localScale = Vector3.one * 0.56f;
+
+                bool hasKitBounds = false;
+                Bounds kitBounds = default;
+                foreach (var r in kitInst.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.sharedMaterial = kitMat;
+                    if (!hasKitBounds) { kitBounds = r.bounds; hasKitBounds = true; }
+                    else kitBounds.Encapsulate(r.bounds);
+                }
+                if (hasKitBounds)
+                {
+                    Vector2 kitXZ = useCabinetFbx ? new Vector2(-0.088f, -0.090f) : new Vector2(0f, -0.04f);
+                    Vector3 targetWorld = cabinet.transform.TransformPoint(new Vector3(kitXZ.x, cabTopLocalY, kitXZ.y));
+                    kitInst.transform.localPosition += new Vector3(
+                        targetWorld.x - kitBounds.center.x,
+                        targetWorld.y - kitBounds.min.y,
+                        targetWorld.z - kitBounds.center.z
+                    );
+                }
+            }
+            else
+            {
+                GameObject aidKit = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                aidKit.name = "FirstAidKit";
+                aidKit.transform.SetParent(cabinet.transform, false);
+                if (useCabinetFbx)
+                {
+                    aidKit.transform.localPosition = new Vector3(-0.085f, cabTopLocalY + 0.028f, -0.095f);
+                    aidKit.transform.localScale = new Vector3(0.13f, 0.055f, 0.09f);
+                }
+                else
+                {
+                    aidKit.transform.localPosition = new Vector3(0f, useClinicBedFbx ? 0.24f : 0.19f, -0.04f);
+                    aidKit.transform.localScale = new Vector3(0.14f, 0.06f, 0.10f);
+                }
+                aidKit.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("KitWhite", Color.white, 0.65f, 0.05f);
+
+                GameObject kitCross = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                kitCross.name = "KitCross";
+                kitCross.transform.SetParent(aidKit.transform, false);
+                kitCross.transform.localPosition = new Vector3(0f, 0.55f, 0f);
+                kitCross.transform.localScale = new Vector3(0.35f, 0.1f, 0.35f);
+                kitCross.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("CrossRed", new Color(0.92f, 0.18f, 0.18f), 0.35f, 0.0f);
+            }
 
             // Cangkir Minuman Herbal Jahe Hangat (Prop_GingerDrink)
             GameObject mug = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             mug.name = "Prop_GingerDrink";
             mug.transform.SetParent(cabinet.transform, false);
-            mug.transform.localPosition = new Vector3(0.08f, 0.20f, 0.08f);
+            mug.transform.localPosition = useCabinetFbx
+                ? new Vector3(0.10f, cabTopLocalY + 0.06f, -0.090f)
+                : new Vector3(0.08f, useClinicBedFbx ? 0.25f : 0.20f, 0.08f);
             mug.transform.localScale = new Vector3(0.06f, 0.06f, 0.06f);
             mug.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("GingerDrinkGold", new Color(0.85f, 0.65f, 0.25f), 0.70f, 0.20f);
             var mCol = mug.GetComponent<Collider>();
@@ -872,22 +1117,404 @@ namespace ARKlinikNusantara.EditorScripts
 
             // 5. Hotspot Holografik Medis yang Halus (Holographic AR Target Rings)
             // Hotspot 1: HeadHotspot (Dahi / Demam)
-            GameObject headHotspot = CreateHolographicHotspot("HeadHotspot", new Vector3(0f, 0.32f, 0.54f), new Color(1.0f, 0.35f, 0.35f, 0.85f));
+            GameObject headHotspot = CreateHolographicHotspot("HeadHotspot", new Vector3(0f, 0.32f + legacyDeltaY, 0.54f), new Color(1.0f, 0.35f, 0.35f, 0.85f));
             headHotspot.transform.SetParent(root.transform, false);
             var hsHead = headHotspot.AddComponent<PatientBodyHotspot>();
             SetHotspotField(hsHead, BodyPartArea.HeadArea, PatientCondition.DemamRingan);
 
             // Hotspot 2: ArmHotspot (Lengan / Luka Gores)
-            GameObject armHotspot = CreateHolographicHotspot("ArmHotspot", new Vector3(0.26f, 0.28f, 0.16f), new Color(1.0f, 0.65f, 0.15f, 0.85f));
+            GameObject armHotspot = CreateHolographicHotspot("ArmHotspot", new Vector3(0.26f, 0.28f + legacyDeltaY, 0.16f), new Color(1.0f, 0.65f, 0.15f, 0.85f));
             armHotspot.transform.SetParent(root.transform, false);
             var hsArm = armHotspot.AddComponent<PatientBodyHotspot>();
             SetHotspotField(hsArm, BodyPartArea.WoundArea, PatientCondition.LukaGores);
 
             // Hotspot 3: AnkleHotspot (Kaki Terkilir / Keseleo)
-            GameObject ankleHotspot = CreateHolographicHotspot("AnkleHotspot", new Vector3(-0.12f, 0.22f, -0.42f), new Color(0.25f, 0.80f, 1.0f, 0.85f));
+            GameObject ankleHotspot = CreateHolographicHotspot("AnkleHotspot", new Vector3(-0.12f, 0.22f + legacyDeltaY, -0.42f), new Color(0.25f, 0.80f, 1.0f, 0.85f));
             ankleHotspot.transform.SetParent(root.transform, false);
             var hsAnkle = ankleHotspot.AddComponent<PatientBodyHotspot>();
             SetHotspotField(hsAnkle, BodyPartArea.AnkleArea, PatientCondition.KeseleoRingan);
+
+            float charScale = useClinicBedFbx ? BED_UNIFORM_SCALE : 0.96f;
+            float charOffsetZ = useClinicBedFbx ? 0.09f : 0f;
+
+            // 6. Integrasi Model FBX Karakter Doni (Kasus 1: Luka Gores)
+            GameObject doniFbx = AssetDatabase.LoadAssetAtPath<GameObject>(DONI_FBX_PATH);
+            if (doniFbx != null)
+            {
+                ConfigureDoniImportSettingsAndMaterials(out Material bodyMat, out Material woundMat, out Material bandageMat);
+
+                GameObject doniInst = Object.Instantiate(doniFbx, root.transform, false);
+                doniInst.name = "PatientDoni_FBX";
+                doniInst.transform.localPosition = Vector3.zero;
+                doniInst.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+                doniInst.transform.localScale = Vector3.one * charScale;
+
+                Transform woundTransform = null;
+                Renderer woundRenderer = null;
+                bool hasCombinedBounds = false;
+                Bounds combinedBounds = default;
+
+                foreach (var r in doniInst.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.name == "Wound_Doni")
+                    {
+                        r.sharedMaterial = woundMat;
+                        r.gameObject.SetActive(true);
+                        woundTransform = r.transform;
+                        woundRenderer = r;
+                    }
+                    else if (r.name == "Wound_Doni_Bandaged")
+                    {
+                        r.sharedMaterial = bandageMat;
+                        r.gameObject.SetActive(false);
+                    }
+                    else
+                    {
+                        r.sharedMaterial = bodyMat;
+                        if (!hasCombinedBounds)
+                        {
+                            combinedBounds = r.bounds;
+                            hasCombinedBounds = true;
+                        }
+                        else
+                        {
+                            combinedBounds.Encapsulate(r.bounds);
+                        }
+                    }
+                }
+
+                // Pastikan Doni pas di atas kasur (Y = 0.17f) dan terpusat di sumbu X
+                if (hasCombinedBounds)
+                {
+                    Vector3 offset = new Vector3(
+                        -combinedBounds.center.x,
+                        mattressTopY - combinedBounds.min.y,
+                        charOffsetZ
+                    );
+                    doniInst.transform.localPosition += offset;
+                }
+
+                // Pastikan posisi ArmHotspot tepat di atas luka Doni agar raycast & drop presisi
+                if (woundRenderer != null)
+                {
+                    Vector3 woundCenterLocal = root.transform.InverseTransformPoint(woundRenderer.bounds.center);
+                    armHotspot.transform.localPosition = woundCenterLocal;
+
+                    var glowRing = armHotspot.transform.Find("GlowRing");
+                    if (glowRing != null)
+                    {
+                        var ringMf = glowRing.GetComponent<MeshFilter>();
+                        if (ringMf != null) ringMf.sharedMesh = EnsureHotspotRingMesh();
+                        glowRing.localPosition = new Vector3(-0.010f, 0.014f, 0f);
+                        glowRing.localRotation = Quaternion.Euler(0f, 0f, 35f);
+                        glowRing.localScale = Vector3.one;
+
+                        var ringRenderer = glowRing.GetComponent<Renderer>();
+                        if (ringRenderer != null && ringRenderer.sharedMaterial != null)
+                        {
+                            Material glowMat = ringRenderer.sharedMaterial;
+                            if (glowMat.HasProperty("_Surface")) glowMat.SetFloat("_Surface", 1f);
+                            if (glowMat.HasProperty("_Blend")) glowMat.SetFloat("_Blend", 0f);
+                            if (glowMat.HasProperty("_SrcBlend")) glowMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                            if (glowMat.HasProperty("_DstBlend")) glowMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                            if (glowMat.HasProperty("_ZWrite")) glowMat.SetFloat("_ZWrite", 0f);
+                            if (glowMat.HasProperty("_AlphaClip")) glowMat.SetFloat("_AlphaClip", 0f);
+                            glowMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                            glowMat.SetOverrideTag("RenderType", "Transparent");
+                            glowMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                            Color ringColor = new Color(1.0f, 0.65f, 0.15f, 0.65f);
+                            glowMat.color = ringColor;
+                            if (glowMat.HasProperty("_BaseColor")) glowMat.SetColor("_BaseColor", ringColor);
+                            if (glowMat.HasProperty("_EmissionColor")) glowMat.SetColor("_EmissionColor", new Color(1.0f, 0.65f, 0.15f) * 1.4f);
+                            glowMat.EnableKeyword("_EMISSION");
+                            EditorUtility.SetDirty(glowMat);
+                        }
+                    }
+
+                    var coreDot = armHotspot.transform.Find("CoreDot");
+                    if (coreDot != null)
+                    {
+                        coreDot.localPosition = new Vector3(-0.02f, 0.085f, 0f);
+                        coreDot.localScale = Vector3.one * 0.026f;
+                    }
+                }
+                else if (woundTransform != null)
+                {
+                    Vector3 woundLocal = root.transform.InverseTransformPoint(woundTransform.position);
+                    armHotspot.transform.localPosition = woundLocal;
+                }
+
+                // Default prefab preview menampilkan Doni (Kasus 1); Siti & Budi otomatis ditukar di runtime
+                doniInst.SetActive(true);
+                patientRoot.SetActive(false);
+                blanket.SetActive(false);
+                blanketTrim.SetActive(false);
+            }
+
+            // 7. Integrasi Model FBX Karakter Siti (Kasus 2: Demam Ringan)
+            GameObject sitiFbx = AssetDatabase.LoadAssetAtPath<GameObject>(SITI_FBX_PATH);
+            if (sitiFbx != null)
+            {
+                ConfigureSitiImportSettingsAndMaterials(out Material sitiBodyMat);
+
+                GameObject sitiInst = Object.Instantiate(sitiFbx, root.transform, false);
+                sitiInst.name = "PatientSiti_FBX";
+                sitiInst.transform.localPosition = Vector3.zero;
+                sitiInst.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+                sitiInst.transform.localScale = Vector3.one * charScale;
+
+                Renderer sitiHeadRenderer = null;
+                bool hasSitiBounds = false;
+                Bounds sitiCombinedBounds = default;
+
+                foreach (var r in sitiInst.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.sharedMaterial = sitiBodyMat;
+                    if (r.name == "Siti_Head") sitiHeadRenderer = r;
+                    if (!hasSitiBounds)
+                    {
+                        sitiCombinedBounds = r.bounds;
+                        hasSitiBounds = true;
+                    }
+                    else
+                    {
+                        sitiCombinedBounds.Encapsulate(r.bounds);
+                    }
+                }
+
+                // Pastikan Siti pas di atas kasur (Y = 0.17f) dan terpusat di sumbu X
+                if (hasSitiBounds)
+                {
+                    Vector3 offset = new Vector3(
+                        -sitiCombinedBounds.center.x,
+                        mattressTopY - sitiCombinedBounds.min.y,
+                        charOffsetZ
+                    );
+                    sitiInst.transform.localPosition += offset;
+                }
+
+                // Posisi dahi Siti untuk kompres hangat & HeadHotspot
+                if (sitiHeadRenderer != null)
+                {
+                    Bounds hb = sitiHeadRenderer.bounds;
+                    Vector3 foreheadWorld = new Vector3(hb.center.x, hb.max.y + 0.003f, hb.center.z + hb.extents.z * 0.17f);
+                    Vector3 foreheadLocal = root.transform.InverseTransformPoint(foreheadWorld);
+
+                    GameObject compressObj = new GameObject("Prop_Siti_WarmCompress", typeof(MeshFilter), typeof(MeshRenderer));
+                    compressObj.GetComponent<MeshFilter>().sharedMesh = EnsureWarmCompressClothMesh();
+                    compressObj.GetComponent<MeshRenderer>().sharedMaterial = GetOrCreateMaterial(
+                        "WarmCompressPatch",
+                        new Color(0.98f, 0.84f, 0.65f, 1.0f),
+                        0.10f,
+                        0.0f,
+                        null,
+                        "tex_warm_waffle"
+                    );
+                    compressObj.transform.SetParent(root.transform, false);
+                    compressObj.transform.localPosition = foreheadLocal;
+                    compressObj.transform.localRotation = Quaternion.Euler(6f, 0f, 0f);
+                    compressObj.transform.SetParent(sitiInst.transform, true);
+                    compressObj.transform.localScale = Vector3.one;
+                    compressObj.SetActive(false);
+
+                    headHotspot.transform.localPosition = foreheadLocal;
+                    var headGlowRing = headHotspot.transform.Find("GlowRing");
+                    if (headGlowRing != null)
+                    {
+                        var hRingMf = headGlowRing.GetComponent<MeshFilter>();
+                        if (hRingMf != null) hRingMf.sharedMesh = EnsureHotspotRingMesh();
+                        headGlowRing.localPosition = new Vector3(0f, 0.016f, 0f);
+                        headGlowRing.localRotation = Quaternion.Euler(6f, 0f, 0f);
+                        headGlowRing.localScale = Vector3.one * 1.05f;
+
+                        var hRingRenderer = headGlowRing.GetComponent<Renderer>();
+                        if (hRingRenderer != null && hRingRenderer.sharedMaterial != null)
+                        {
+                            Material hGlowMat = hRingRenderer.sharedMaterial;
+                            if (hGlowMat.HasProperty("_Surface")) hGlowMat.SetFloat("_Surface", 1f);
+                            if (hGlowMat.HasProperty("_Blend")) hGlowMat.SetFloat("_Blend", 0f);
+                            if (hGlowMat.HasProperty("_SrcBlend")) hGlowMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                            if (hGlowMat.HasProperty("_DstBlend")) hGlowMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                            if (hGlowMat.HasProperty("_ZWrite")) hGlowMat.SetFloat("_ZWrite", 0f);
+                            if (hGlowMat.HasProperty("_AlphaClip")) hGlowMat.SetFloat("_AlphaClip", 0f);
+                            hGlowMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                            hGlowMat.SetOverrideTag("RenderType", "Transparent");
+                            hGlowMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                            Color hRingColor = new Color(1.0f, 0.35f, 0.35f, 0.65f);
+                            hGlowMat.color = hRingColor;
+                            if (hGlowMat.HasProperty("_BaseColor")) hGlowMat.SetColor("_BaseColor", hRingColor);
+                            if (hGlowMat.HasProperty("_EmissionColor")) hGlowMat.SetColor("_EmissionColor", new Color(1.0f, 0.35f, 0.35f) * 1.4f);
+                            hGlowMat.EnableKeyword("_EMISSION");
+                            EditorUtility.SetDirty(hGlowMat);
+                        }
+                    }
+
+                    var headCoreDot = headHotspot.transform.Find("CoreDot");
+                    if (headCoreDot != null)
+                    {
+                        headCoreDot.localPosition = new Vector3(0f, 0.085f, 0f);
+                        headCoreDot.localScale = Vector3.one * 0.026f;
+                    }
+                }
+
+                // Default prefab preview tetap Doni (Kasus 1); Siti aktif saat Kasus 2
+                sitiInst.SetActive(false);
+            }
+
+            // 8. Integrasi Model FBX Karakter Budi (Kasus 3: Keseleo Ringan)
+            GameObject budiFbx = AssetDatabase.LoadAssetAtPath<GameObject>(BUDI_FBX_PATH);
+            if (budiFbx != null)
+            {
+                ConfigureBudiImportSettingsAndMaterials(out Material budiBodyMat, out Material budiSwellingMat);
+
+                GameObject budiInst = Object.Instantiate(budiFbx, root.transform, false);
+                budiInst.name = "PatientBudi_FBX";
+                budiInst.transform.localPosition = Vector3.zero;
+                budiInst.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+                budiInst.transform.localScale = Vector3.one * charScale;
+
+                Renderer budiFootRenderer = null;
+                bool hasBudiBounds = false;
+                Bounds budiCombinedBounds = default;
+
+                foreach (var r in budiInst.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.sharedMaterial = budiBodyMat;
+                    if (r.name == "Budi_RightFoot") budiFootRenderer = r;
+                    if (!hasBudiBounds)
+                    {
+                        budiCombinedBounds = r.bounds;
+                        hasBudiBounds = true;
+                    }
+                    else
+                    {
+                        budiCombinedBounds.Encapsulate(r.bounds);
+                    }
+                }
+
+                // Pastikan Budi pas di atas kasur dan terpusat di sumbu X
+                if (hasBudiBounds)
+                {
+                    Vector3 offset = new Vector3(
+                        -budiCombinedBounds.center.x,
+                        mattressTopY - budiCombinedBounds.min.y,
+                        charOffsetZ
+                    );
+                    budiInst.transform.localPosition += offset;
+                }
+
+                // Posisi pergelangan kaki kanan Budi untuk bengkak, bantal penyangga, kompres dingin & AnkleHotspot
+                if (budiFootRenderer != null)
+                {
+                    Bounds fb = budiFootRenderer.bounds;
+                    // Profil Budi_RightFoot: jari/telapak di min.z (-0.524..-0.460), pergelangan kaki di min.z + 25% (-0.428, cx=-0.132, y=0.461..0.533)
+                    Vector3 ankleWorld = new Vector3(
+                        fb.center.x - 0.013f,
+                        fb.min.y + 0.037f,
+                        fb.min.z + fb.size.z * 0.25f
+                    );
+                    Vector3 ankleLocal = root.transform.InverseTransformPoint(ankleWorld);
+
+                    // 1. Efek bengkak merah transparan halus di pergelangan kaki kanan
+                    GameObject swellingObj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    swellingObj.name = "Prop_Budi_SwollenAnkle";
+                    var swCol = swellingObj.GetComponent<Collider>();
+                    if (swCol != null) Object.DestroyImmediate(swCol);
+                    swellingObj.GetComponent<Renderer>().sharedMaterial = budiSwellingMat;
+                    swellingObj.transform.SetParent(root.transform, false);
+                    swellingObj.transform.localPosition = ankleLocal;
+                    swellingObj.transform.localScale = new Vector3(0.092f, 0.072f, 0.090f);
+                    swellingObj.transform.SetParent(budiInst.transform, true);
+                    swellingObj.SetActive(false);
+
+                    // 2. Bantal guling penyangga betis bawah (aktif saat aksi "Istirahatkan")
+                    GameObject restPillow = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    restPillow.name = "Prop_Budi_RestPillow";
+                    var rpCol = restPillow.GetComponent<Collider>();
+                    if (rpCol != null) Object.DestroyImmediate(rpCol);
+                    restPillow.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("PillowCloth", new Color(1.0f, 0.98f, 0.92f), 0.05f, 0.0f);
+                    restPillow.transform.SetParent(root.transform, false);
+                    restPillow.transform.localPosition = new Vector3(ankleLocal.x + 0.008f, mattressTopY + 0.015f, ankleLocal.z + 0.095f);
+                    restPillow.transform.localRotation = Quaternion.Euler(0f, -6f, 90f);
+                    restPillow.transform.localScale = new Vector3(0.036f, 0.072f, 0.058f);
+                    restPillow.transform.SetParent(budiInst.transform, true);
+                    restPillow.SetActive(false);
+
+                    // 3. Kompres dingin berbalut kain krem di atas pergelangan kaki kanan
+                    GameObject icePackRoot = new GameObject("Prop_Budi_IcePack");
+                    icePackRoot.transform.SetParent(root.transform, false);
+                    icePackRoot.transform.localPosition = new Vector3(ankleLocal.x, fb.min.y - root.transform.position.y + 0.080f, ankleLocal.z);
+                    icePackRoot.transform.localRotation = Quaternion.Euler(0f, -6f, 0f);
+
+                    GameObject iceBody = new GameObject("IcePackBody", typeof(MeshFilter), typeof(MeshRenderer));
+                    iceBody.GetComponent<MeshFilter>().sharedMesh = EnsureWarmCompressClothMesh();
+                    iceBody.GetComponent<MeshRenderer>().sharedMaterial = GetOrCreateMaterial(
+                        "IcePackBlue",
+                        new Color(0.25f, 0.75f, 1.0f, 0.95f),
+                        0.30f,
+                        0.0f,
+                        null,
+                        "tex_cryo_gel"
+                    );
+                    iceBody.transform.SetParent(icePackRoot.transform, false);
+                    iceBody.transform.localPosition = Vector3.zero;
+                    iceBody.transform.localScale = Vector3.one;
+
+                    GameObject clothWrap = new GameObject("ClothWrap", typeof(MeshFilter), typeof(MeshRenderer));
+                    clothWrap.GetComponent<MeshFilter>().sharedMesh = EnsureWarmCompressClothMesh();
+                    clothWrap.GetComponent<MeshRenderer>().sharedMaterial = GetOrCreateMaterial("PillowCloth", new Color(1.0f, 0.98f, 0.92f), 0.05f, 0.0f);
+                    clothWrap.transform.SetParent(icePackRoot.transform, false);
+                    clothWrap.transform.localPosition = new Vector3(0f, 0.0005f, 0f);
+                    clothWrap.transform.localScale = new Vector3(0.50f, 1.25f, 1.08f);
+
+                    icePackRoot.transform.SetParent(budiInst.transform, true);
+                    icePackRoot.transform.localScale = Vector3.one;
+                    icePackRoot.SetActive(false);
+
+                    // 4. Selaraskan AnkleHotspot dengan cincin berlubang transparan biru langit
+                    ankleHotspot.transform.localPosition = ankleLocal;
+                    var ankleGlowRing = ankleHotspot.transform.Find("GlowRing");
+                    if (ankleGlowRing != null)
+                    {
+                        var aRingMf = ankleGlowRing.GetComponent<MeshFilter>();
+                        if (aRingMf != null) aRingMf.sharedMesh = EnsureHotspotRingMesh();
+                        ankleGlowRing.localPosition = new Vector3(0f, 0.048f, 0f);
+                        ankleGlowRing.localRotation = Quaternion.identity;
+                        ankleGlowRing.localScale = Vector3.one;
+
+                        var aRingRenderer = ankleGlowRing.GetComponent<Renderer>();
+                        if (aRingRenderer != null && aRingRenderer.sharedMaterial != null)
+                        {
+                            Material aGlowMat = aRingRenderer.sharedMaterial;
+                            if (aGlowMat.HasProperty("_Surface")) aGlowMat.SetFloat("_Surface", 1f);
+                            if (aGlowMat.HasProperty("_Blend")) aGlowMat.SetFloat("_Blend", 0f);
+                            if (aGlowMat.HasProperty("_SrcBlend")) aGlowMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                            if (aGlowMat.HasProperty("_DstBlend")) aGlowMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                            if (aGlowMat.HasProperty("_ZWrite")) aGlowMat.SetFloat("_ZWrite", 0f);
+                            if (aGlowMat.HasProperty("_AlphaClip")) aGlowMat.SetFloat("_AlphaClip", 0f);
+                            aGlowMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                            aGlowMat.SetOverrideTag("RenderType", "Transparent");
+                            aGlowMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                            Color aRingColor = new Color(0.25f, 0.80f, 1.0f, 0.65f);
+                            aGlowMat.color = aRingColor;
+                            if (aGlowMat.HasProperty("_BaseColor")) aGlowMat.SetColor("_BaseColor", aRingColor);
+                            if (aGlowMat.HasProperty("_EmissionColor")) aGlowMat.SetColor("_EmissionColor", new Color(0.25f, 0.80f, 1.0f) * 1.4f);
+                            aGlowMat.EnableKeyword("_EMISSION");
+                            EditorUtility.SetDirty(aGlowMat);
+                        }
+                    }
+
+                    var ankleCoreDot = ankleHotspot.transform.Find("CoreDot");
+                    if (ankleCoreDot != null)
+                    {
+                        ankleCoreDot.localPosition = new Vector3(0f, 0.110f, 0f);
+                        ankleCoreDot.localScale = Vector3.one * 0.026f;
+                    }
+                }
+
+                // Default prefab preview tetap Doni (Kasus 1); Budi aktif saat Kasus 3
+                budiInst.SetActive(false);
+            }
 
             // Komponen Shadow Receiver & Manipulasi Kasur (Drag/Rotate)
             var shadowSpawner = root.AddComponent<ARShadowPlaneSpawner>();
@@ -910,6 +1537,657 @@ namespace ARKlinikNusantara.EditorScripts
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
             return prefab;
+        }
+
+        private static void ConfigureFirstAidKitImportSettingsAndMaterials(out Material kitMat)
+        {
+            var texImporter = AssetImporter.GetAtPath(FIRST_AID_TEX_PATH) as TextureImporter;
+            if (texImporter != null)
+            {
+                bool texChanged = false;
+                if (texImporter.maxTextureSize != 1024) { texImporter.maxTextureSize = 1024; texChanged = true; }
+                if (!texImporter.sRGBTexture) { texImporter.sRGBTexture = true; texChanged = true; }
+                if (texImporter.textureCompression != TextureImporterCompression.CompressedHQ)
+                {
+                    texImporter.textureCompression = TextureImporterCompression.CompressedHQ;
+                    texChanged = true;
+                }
+                if (texChanged) texImporter.SaveAndReimport();
+            }
+
+            var modelImporter = AssetImporter.GetAtPath(FIRST_AID_FBX_PATH) as ModelImporter;
+            if (modelImporter != null)
+            {
+                bool modelChanged = false;
+                if (modelImporter.addCollider) { modelImporter.addCollider = false; modelChanged = true; }
+                if (modelImporter.importCameras) { modelImporter.importCameras = false; modelChanged = true; }
+                if (modelImporter.importLights) { modelImporter.importLights = false; modelChanged = true; }
+                if (modelImporter.importAnimation) { modelImporter.importAnimation = false; modelChanged = true; }
+                if (modelImporter.importNormals != ModelImporterNormals.Import) { modelImporter.importNormals = ModelImporterNormals.Import; modelChanged = true; }
+                if (modelChanged) modelImporter.SaveAndReimport();
+            }
+
+            if (!AssetDatabase.IsValidFolder(DONI_MAT_DIR))
+            {
+                AssetDatabase.CreateFolder("Assets/ThirdParty/ClinicARNusantara", "Materials");
+            }
+
+            string kitMatPath = $"{DONI_MAT_DIR}/Mat_FirstAidKit.mat";
+            kitMat = AssetDatabase.LoadAssetAtPath<Material>(kitMatPath);
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (kitMat == null)
+            {
+                kitMat = new Material(urpLit);
+                AssetDatabase.CreateAsset(kitMat, kitMatPath);
+            }
+            kitMat.shader = urpLit;
+            Texture2D kitTex = AssetDatabase.LoadAssetAtPath<Texture2D>(FIRST_AID_TEX_PATH);
+            if (kitMat.HasProperty("_BaseMap")) kitMat.SetTexture("_BaseMap", kitTex);
+            if (kitMat.HasProperty("_MainTex")) kitMat.SetTexture("_MainTex", kitTex);
+            if (kitMat.HasProperty("_BaseColor")) kitMat.SetColor("_BaseColor", Color.white);
+            kitMat.color = Color.white;
+            if (kitMat.HasProperty("_Smoothness")) kitMat.SetFloat("_Smoothness", 0.25f);
+            if (kitMat.HasProperty("_Metallic")) kitMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(kitMat);
+        }
+
+        private static void ConfigureIVStandImportSettingsAndMaterials(out Material ivMat)
+        {
+            var texImporter = AssetImporter.GetAtPath(IV_STAND_TEX_PATH) as TextureImporter;
+            if (texImporter != null)
+            {
+                bool texChanged = false;
+                if (texImporter.maxTextureSize != 1024) { texImporter.maxTextureSize = 1024; texChanged = true; }
+                if (!texImporter.sRGBTexture) { texImporter.sRGBTexture = true; texChanged = true; }
+                if (texImporter.textureCompression != TextureImporterCompression.CompressedHQ)
+                {
+                    texImporter.textureCompression = TextureImporterCompression.CompressedHQ;
+                    texChanged = true;
+                }
+                if (texChanged) texImporter.SaveAndReimport();
+            }
+
+            var modelImporter = AssetImporter.GetAtPath(IV_STAND_FBX_PATH) as ModelImporter;
+            if (modelImporter != null)
+            {
+                bool modelChanged = false;
+                if (modelImporter.addCollider) { modelImporter.addCollider = false; modelChanged = true; }
+                if (modelImporter.importCameras) { modelImporter.importCameras = false; modelChanged = true; }
+                if (modelImporter.importLights) { modelImporter.importLights = false; modelChanged = true; }
+                if (modelImporter.importAnimation) { modelImporter.importAnimation = false; modelChanged = true; }
+                if (modelImporter.importNormals != ModelImporterNormals.Import) { modelImporter.importNormals = ModelImporterNormals.Import; modelChanged = true; }
+                if (modelChanged) modelImporter.SaveAndReimport();
+            }
+
+            if (!AssetDatabase.IsValidFolder(DONI_MAT_DIR))
+            {
+                AssetDatabase.CreateFolder("Assets/ThirdParty/ClinicARNusantara", "Materials");
+            }
+
+            string ivMatPath = $"{DONI_MAT_DIR}/Mat_IVStand.mat";
+            ivMat = AssetDatabase.LoadAssetAtPath<Material>(ivMatPath);
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (ivMat == null)
+            {
+                ivMat = new Material(urpLit);
+                AssetDatabase.CreateAsset(ivMat, ivMatPath);
+            }
+            ivMat.shader = urpLit;
+            Texture2D ivTex = AssetDatabase.LoadAssetAtPath<Texture2D>(IV_STAND_TEX_PATH);
+            if (ivMat.HasProperty("_BaseMap")) ivMat.SetTexture("_BaseMap", ivTex);
+            if (ivMat.HasProperty("_MainTex")) ivMat.SetTexture("_MainTex", ivTex);
+            if (ivMat.HasProperty("_BaseColor")) ivMat.SetColor("_BaseColor", Color.white);
+            ivMat.color = Color.white;
+            if (ivMat.HasProperty("_Smoothness")) ivMat.SetFloat("_Smoothness", 0.30f);
+            if (ivMat.HasProperty("_Metallic")) ivMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(ivMat);
+        }
+
+        private static void ConfigurePatientMonitorImportSettingsAndMaterials(out Material monMat)
+        {
+            var texImporter = AssetImporter.GetAtPath(MONITOR_TEX_PATH) as TextureImporter;
+            if (texImporter != null)
+            {
+                bool texChanged = false;
+                if (texImporter.maxTextureSize != 1024) { texImporter.maxTextureSize = 1024; texChanged = true; }
+                if (!texImporter.sRGBTexture) { texImporter.sRGBTexture = true; texChanged = true; }
+                if (texImporter.textureCompression != TextureImporterCompression.CompressedHQ)
+                {
+                    texImporter.textureCompression = TextureImporterCompression.CompressedHQ;
+                    texChanged = true;
+                }
+                if (texChanged) texImporter.SaveAndReimport();
+            }
+
+            var modelImporter = AssetImporter.GetAtPath(MONITOR_FBX_PATH) as ModelImporter;
+            if (modelImporter != null)
+            {
+                bool modelChanged = false;
+                if (modelImporter.addCollider) { modelImporter.addCollider = false; modelChanged = true; }
+                if (modelImporter.importCameras) { modelImporter.importCameras = false; modelChanged = true; }
+                if (modelImporter.importLights) { modelImporter.importLights = false; modelChanged = true; }
+                if (modelImporter.importAnimation) { modelImporter.importAnimation = false; modelChanged = true; }
+                if (modelImporter.importNormals != ModelImporterNormals.Import) { modelImporter.importNormals = ModelImporterNormals.Import; modelChanged = true; }
+                if (modelChanged) modelImporter.SaveAndReimport();
+            }
+
+            if (!AssetDatabase.IsValidFolder(DONI_MAT_DIR))
+            {
+                AssetDatabase.CreateFolder("Assets/ThirdParty/ClinicARNusantara", "Materials");
+            }
+
+            string monMatPath = $"{DONI_MAT_DIR}/Mat_PatientMonitor.mat";
+            monMat = AssetDatabase.LoadAssetAtPath<Material>(monMatPath);
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (monMat == null)
+            {
+                monMat = new Material(urpLit);
+                AssetDatabase.CreateAsset(monMat, monMatPath);
+            }
+            monMat.shader = urpLit;
+            Texture2D monTex = AssetDatabase.LoadAssetAtPath<Texture2D>(MONITOR_TEX_PATH);
+            if (monMat.HasProperty("_BaseMap")) monMat.SetTexture("_BaseMap", monTex);
+            if (monMat.HasProperty("_MainTex")) monMat.SetTexture("_MainTex", monTex);
+            if (monMat.HasProperty("_BaseColor")) monMat.SetColor("_BaseColor", Color.white);
+            monMat.color = Color.white;
+            if (monMat.HasProperty("_Smoothness")) monMat.SetFloat("_Smoothness", 0.10f);
+            if (monMat.HasProperty("_Metallic")) monMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(monMat);
+        }
+
+        private static void ConfigureBedsideCabinetImportSettingsAndMaterials(out Material cabMat)
+        {
+            var texImporter = AssetImporter.GetAtPath(CABINET_TEX_PATH) as TextureImporter;
+            if (texImporter != null)
+            {
+                bool texChanged = false;
+                if (texImporter.maxTextureSize != 1024) { texImporter.maxTextureSize = 1024; texChanged = true; }
+                if (!texImporter.sRGBTexture) { texImporter.sRGBTexture = true; texChanged = true; }
+                if (texChanged) texImporter.SaveAndReimport();
+            }
+
+            var modelImporter = AssetImporter.GetAtPath(CABINET_FBX_PATH) as ModelImporter;
+            if (modelImporter != null)
+            {
+                bool modelChanged = false;
+                if (modelImporter.addCollider) { modelImporter.addCollider = false; modelChanged = true; }
+                if (modelImporter.importCameras) { modelImporter.importCameras = false; modelChanged = true; }
+                if (modelImporter.importLights) { modelImporter.importLights = false; modelChanged = true; }
+                if (modelImporter.importAnimation) { modelImporter.importAnimation = false; modelChanged = true; }
+                if (modelChanged) modelImporter.SaveAndReimport();
+            }
+
+            if (!AssetDatabase.IsValidFolder(DONI_MAT_DIR))
+            {
+                AssetDatabase.CreateFolder("Assets/ThirdParty/ClinicARNusantara", "Materials");
+            }
+
+            string cabMatPath = $"{DONI_MAT_DIR}/Mat_BedsideCabinet.mat";
+            cabMat = AssetDatabase.LoadAssetAtPath<Material>(cabMatPath);
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (cabMat == null)
+            {
+                cabMat = new Material(urpLit);
+                AssetDatabase.CreateAsset(cabMat, cabMatPath);
+            }
+            cabMat.shader = urpLit;
+            Texture2D cabTex = AssetDatabase.LoadAssetAtPath<Texture2D>(CABINET_TEX_PATH);
+            if (cabMat.HasProperty("_BaseMap")) cabMat.SetTexture("_BaseMap", cabTex);
+            if (cabMat.HasProperty("_MainTex")) cabMat.SetTexture("_MainTex", cabTex);
+            if (cabMat.HasProperty("_BaseColor")) cabMat.SetColor("_BaseColor", Color.white);
+            cabMat.color = Color.white;
+            if (cabMat.HasProperty("_Smoothness")) cabMat.SetFloat("_Smoothness", 0.22f);
+            if (cabMat.HasProperty("_Metallic")) cabMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(cabMat);
+        }
+
+        private static void ConfigureClinicBedImportSettingsAndMaterials(out Material bedMat)
+        {
+            var texImporter = AssetImporter.GetAtPath(CLINIC_BED_TEX_PATH) as TextureImporter;
+            if (texImporter != null)
+            {
+                bool texChanged = false;
+                if (texImporter.maxTextureSize != 1024) { texImporter.maxTextureSize = 1024; texChanged = true; }
+                if (!texImporter.sRGBTexture) { texImporter.sRGBTexture = true; texChanged = true; }
+                if (texChanged) texImporter.SaveAndReimport();
+            }
+
+            var modelImporter = AssetImporter.GetAtPath(CLINIC_BED_FBX_PATH) as ModelImporter;
+            if (modelImporter != null)
+            {
+                bool modelChanged = false;
+                if (modelImporter.addCollider) { modelImporter.addCollider = false; modelChanged = true; }
+                if (modelImporter.importCameras) { modelImporter.importCameras = false; modelChanged = true; }
+                if (modelImporter.importLights) { modelImporter.importLights = false; modelChanged = true; }
+                if (modelImporter.importAnimation) { modelImporter.importAnimation = false; modelChanged = true; }
+                if (modelChanged) modelImporter.SaveAndReimport();
+            }
+
+            if (!AssetDatabase.IsValidFolder(DONI_MAT_DIR))
+            {
+                AssetDatabase.CreateFolder("Assets/ThirdParty/ClinicARNusantara", "Materials");
+            }
+
+            string bedMatPath = $"{DONI_MAT_DIR}/Mat_ClinicBed_TealPorcelain.mat";
+            bedMat = AssetDatabase.LoadAssetAtPath<Material>(bedMatPath);
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (bedMat == null)
+            {
+                bedMat = new Material(urpLit);
+                AssetDatabase.CreateAsset(bedMat, bedMatPath);
+            }
+            bedMat.shader = urpLit;
+            Texture2D bedTex = AssetDatabase.LoadAssetAtPath<Texture2D>(CLINIC_BED_TEX_PATH);
+            if (bedMat.HasProperty("_BaseMap")) bedMat.SetTexture("_BaseMap", bedTex);
+            if (bedMat.HasProperty("_MainTex")) bedMat.SetTexture("_MainTex", bedTex);
+            if (bedMat.HasProperty("_BaseColor")) bedMat.SetColor("_BaseColor", Color.white);
+            bedMat.color = Color.white;
+            if (bedMat.HasProperty("_Smoothness")) bedMat.SetFloat("_Smoothness", 0.47f);
+            if (bedMat.HasProperty("_Metallic")) bedMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(bedMat);
+        }
+
+        private static void ConfigureDoniImportSettingsAndMaterials(out Material bodyMat, out Material woundMat, out Material bandageMat)
+        {
+            var texImporter = AssetImporter.GetAtPath(DONI_TEX_PATH) as TextureImporter;
+            if (texImporter != null)
+            {
+                bool texChanged = false;
+                if (texImporter.maxTextureSize != 1024) { texImporter.maxTextureSize = 1024; texChanged = true; }
+                if (!texImporter.sRGBTexture) { texImporter.sRGBTexture = true; texChanged = true; }
+                if (texChanged) texImporter.SaveAndReimport();
+            }
+
+            var modelImporter = AssetImporter.GetAtPath(DONI_FBX_PATH) as ModelImporter;
+            if (modelImporter != null)
+            {
+                bool modelChanged = false;
+                if (modelImporter.addCollider) { modelImporter.addCollider = false; modelChanged = true; }
+                if (modelImporter.importCameras) { modelImporter.importCameras = false; modelChanged = true; }
+                if (modelImporter.importLights) { modelImporter.importLights = false; modelChanged = true; }
+                if (modelImporter.importAnimation) { modelImporter.importAnimation = false; modelChanged = true; }
+                if (modelChanged) modelImporter.SaveAndReimport();
+            }
+
+            if (!AssetDatabase.IsValidFolder(DONI_MAT_DIR))
+            {
+                AssetDatabase.CreateFolder("Assets/ThirdParty/ClinicARNusantara", "Materials");
+            }
+
+            // 1. Material badan Doni (URP/Lit + Doni-Atlas.png)
+            string bodyMatPath = $"{DONI_MAT_DIR}/Mat_Doni_ClinicChibi.mat";
+            bodyMat = AssetDatabase.LoadAssetAtPath<Material>(bodyMatPath);
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (bodyMat == null)
+            {
+                bodyMat = new Material(urpLit);
+                AssetDatabase.CreateAsset(bodyMat, bodyMatPath);
+            }
+            bodyMat.shader = urpLit;
+            Texture2D atlasTex = AssetDatabase.LoadAssetAtPath<Texture2D>(DONI_TEX_PATH);
+            if (bodyMat.HasProperty("_BaseMap")) bodyMat.SetTexture("_BaseMap", atlasTex);
+            if (bodyMat.HasProperty("_MainTex")) bodyMat.SetTexture("_MainTex", atlasTex);
+            if (bodyMat.HasProperty("_BaseColor")) bodyMat.SetColor("_BaseColor", Color.white);
+            bodyMat.color = Color.white;
+            if (bodyMat.HasProperty("_Smoothness")) bodyMat.SetFloat("_Smoothness", 0.28f);
+            if (bodyMat.HasProperty("_Metallic")) bodyMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(bodyMat);
+
+            Shader vcolShader = Shader.Find(VERTEX_COLOR_SHADER_NAME);
+            if (vcolShader == null)
+            {
+                Debug.LogWarning($"[PrefabGenerator] Shader '{VERTEX_COLOR_SHADER_NAME}' tidak ditemukan; fallback ke URP/Lit.");
+                vcolShader = urpLit;
+            }
+
+            // 2. Material luka Doni (Vertex Color + Alpha Transparan)
+            string woundMatPath = $"{DONI_MAT_DIR}/Mat_Doni_Wound.mat";
+            woundMat = AssetDatabase.LoadAssetAtPath<Material>(woundMatPath);
+            if (woundMat == null)
+            {
+                woundMat = new Material(vcolShader);
+                AssetDatabase.CreateAsset(woundMat, woundMatPath);
+            }
+            woundMat.shader = vcolShader;
+            if (woundMat.HasProperty("_BaseColor")) woundMat.SetColor("_BaseColor", Color.white);
+            if (woundMat.HasProperty("_WhiteBlend")) woundMat.SetFloat("_WhiteBlend", 0f);
+            if (woundMat.HasProperty("_UseVertexAlpha")) woundMat.SetFloat("_UseVertexAlpha", 1f);
+            if (woundMat.HasProperty("_AlphaScale")) woundMat.SetFloat("_AlphaScale", 1f);
+            if (woundMat.HasProperty("_AmbientBoost")) woundMat.SetFloat("_AmbientBoost", 0.35f);
+            if (woundMat.HasProperty("_SrcBlend")) woundMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (woundMat.HasProperty("_DstBlend")) woundMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (woundMat.HasProperty("_ZWrite")) woundMat.SetFloat("_ZWrite", 0f);
+            woundMat.SetOverrideTag("RenderType", "Transparent");
+            woundMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(woundMat);
+
+            // 3. Material perban/plester Doni (Vertex Color Opaque, dukung _WhiteBlend untuk kasa steril)
+            string bandageMatPath = $"{DONI_MAT_DIR}/Mat_Doni_Bandage.mat";
+            bandageMat = AssetDatabase.LoadAssetAtPath<Material>(bandageMatPath);
+            if (bandageMat == null)
+            {
+                bandageMat = new Material(vcolShader);
+                AssetDatabase.CreateAsset(bandageMat, bandageMatPath);
+            }
+            bandageMat.shader = vcolShader;
+            if (bandageMat.HasProperty("_BaseColor")) bandageMat.SetColor("_BaseColor", Color.white);
+            if (bandageMat.HasProperty("_WhiteBlend")) bandageMat.SetFloat("_WhiteBlend", 0f);
+            if (bandageMat.HasProperty("_UseVertexAlpha")) bandageMat.SetFloat("_UseVertexAlpha", 0f);
+            if (bandageMat.HasProperty("_AlphaScale")) bandageMat.SetFloat("_AlphaScale", 1f);
+            if (bandageMat.HasProperty("_AmbientBoost")) bandageMat.SetFloat("_AmbientBoost", 0.35f);
+            if (bandageMat.HasProperty("_SrcBlend")) bandageMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            if (bandageMat.HasProperty("_DstBlend")) bandageMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.Zero);
+            if (bandageMat.HasProperty("_ZWrite")) bandageMat.SetFloat("_ZWrite", 1f);
+            bandageMat.SetOverrideTag("RenderType", "Opaque");
+            bandageMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry;
+            EditorUtility.SetDirty(bandageMat);
+        }
+
+        private static void ConfigureSitiImportSettingsAndMaterials(out Material sitiBodyMat)
+        {
+            var texImporter = AssetImporter.GetAtPath(SITI_TEX_PATH) as TextureImporter;
+            if (texImporter != null)
+            {
+                bool texChanged = false;
+                if (texImporter.maxTextureSize != 1024) { texImporter.maxTextureSize = 1024; texChanged = true; }
+                if (!texImporter.sRGBTexture) { texImporter.sRGBTexture = true; texChanged = true; }
+                if (texChanged) texImporter.SaveAndReimport();
+            }
+
+            var modelImporter = AssetImporter.GetAtPath(SITI_FBX_PATH) as ModelImporter;
+            if (modelImporter != null)
+            {
+                bool modelChanged = false;
+                if (modelImporter.addCollider) { modelImporter.addCollider = false; modelChanged = true; }
+                if (modelImporter.importCameras) { modelImporter.importCameras = false; modelChanged = true; }
+                if (modelImporter.importLights) { modelImporter.importLights = false; modelChanged = true; }
+                if (modelImporter.importAnimation) { modelImporter.importAnimation = false; modelChanged = true; }
+                if (modelChanged) modelImporter.SaveAndReimport();
+            }
+
+            if (!AssetDatabase.IsValidFolder(DONI_MAT_DIR))
+            {
+                AssetDatabase.CreateFolder("Assets/ThirdParty/ClinicARNusantara", "Materials");
+            }
+
+            string bodyMatPath = $"{DONI_MAT_DIR}/Mat_Siti_ClinicChibi.mat";
+            sitiBodyMat = AssetDatabase.LoadAssetAtPath<Material>(bodyMatPath);
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (sitiBodyMat == null)
+            {
+                sitiBodyMat = new Material(urpLit);
+                AssetDatabase.CreateAsset(sitiBodyMat, bodyMatPath);
+            }
+            sitiBodyMat.shader = urpLit;
+            Texture2D atlasTex = AssetDatabase.LoadAssetAtPath<Texture2D>(SITI_TEX_PATH);
+            if (sitiBodyMat.HasProperty("_BaseMap")) sitiBodyMat.SetTexture("_BaseMap", atlasTex);
+            if (sitiBodyMat.HasProperty("_MainTex")) sitiBodyMat.SetTexture("_MainTex", atlasTex);
+            if (sitiBodyMat.HasProperty("_BaseColor")) sitiBodyMat.SetColor("_BaseColor", Color.white);
+            sitiBodyMat.color = Color.white;
+            if (sitiBodyMat.HasProperty("_Smoothness")) sitiBodyMat.SetFloat("_Smoothness", 0.28f);
+            if (sitiBodyMat.HasProperty("_Metallic")) sitiBodyMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(sitiBodyMat);
+        }
+
+        private static void ConfigureBudiImportSettingsAndMaterials(out Material budiBodyMat, out Material budiSwellingMat)
+        {
+            var texImporter = AssetImporter.GetAtPath(BUDI_TEX_PATH) as TextureImporter;
+            if (texImporter != null)
+            {
+                bool texChanged = false;
+                if (texImporter.maxTextureSize != 1024) { texImporter.maxTextureSize = 1024; texChanged = true; }
+                if (!texImporter.sRGBTexture) { texImporter.sRGBTexture = true; texChanged = true; }
+                if (texChanged) texImporter.SaveAndReimport();
+            }
+
+            var modelImporter = AssetImporter.GetAtPath(BUDI_FBX_PATH) as ModelImporter;
+            if (modelImporter != null)
+            {
+                bool modelChanged = false;
+                if (modelImporter.addCollider) { modelImporter.addCollider = false; modelChanged = true; }
+                if (modelImporter.importCameras) { modelImporter.importCameras = false; modelChanged = true; }
+                if (modelImporter.importLights) { modelImporter.importLights = false; modelChanged = true; }
+                if (modelImporter.importAnimation) { modelImporter.importAnimation = false; modelChanged = true; }
+                if (modelChanged) modelImporter.SaveAndReimport();
+            }
+
+            if (!AssetDatabase.IsValidFolder(DONI_MAT_DIR))
+            {
+                AssetDatabase.CreateFolder("Assets/ThirdParty/ClinicARNusantara", "Materials");
+            }
+
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+
+            // 1. Material badan Budi (URP/Lit + Budi-Atlas.png)
+            string bodyMatPath = $"{DONI_MAT_DIR}/Mat_Budi_ClinicChibi.mat";
+            budiBodyMat = AssetDatabase.LoadAssetAtPath<Material>(bodyMatPath);
+            if (budiBodyMat == null)
+            {
+                budiBodyMat = new Material(urpLit);
+                AssetDatabase.CreateAsset(budiBodyMat, bodyMatPath);
+            }
+            budiBodyMat.shader = urpLit;
+            Texture2D atlasTex = AssetDatabase.LoadAssetAtPath<Texture2D>(BUDI_TEX_PATH);
+            if (budiBodyMat.HasProperty("_BaseMap")) budiBodyMat.SetTexture("_BaseMap", atlasTex);
+            if (budiBodyMat.HasProperty("_MainTex")) budiBodyMat.SetTexture("_MainTex", atlasTex);
+            if (budiBodyMat.HasProperty("_BaseColor")) budiBodyMat.SetColor("_BaseColor", Color.white);
+            budiBodyMat.color = Color.white;
+            if (budiBodyMat.HasProperty("_Smoothness")) budiBodyMat.SetFloat("_Smoothness", 0.28f);
+            if (budiBodyMat.HasProperty("_Metallic")) budiBodyMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(budiBodyMat);
+
+            // 2. Material efek bengkak keseleo Budi (URP Transparent merah lembut)
+            string swellingMatPath = $"{DONI_MAT_DIR}/Mat_Budi_Swelling.mat";
+            budiSwellingMat = AssetDatabase.LoadAssetAtPath<Material>(swellingMatPath);
+            if (budiSwellingMat == null)
+            {
+                budiSwellingMat = new Material(urpLit);
+                AssetDatabase.CreateAsset(budiSwellingMat, swellingMatPath);
+            }
+            budiSwellingMat.shader = urpLit;
+            if (budiSwellingMat.HasProperty("_Surface")) budiSwellingMat.SetFloat("_Surface", 1f);
+            if (budiSwellingMat.HasProperty("_Blend")) budiSwellingMat.SetFloat("_Blend", 0f);
+            if (budiSwellingMat.HasProperty("_SrcBlend")) budiSwellingMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (budiSwellingMat.HasProperty("_DstBlend")) budiSwellingMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (budiSwellingMat.HasProperty("_ZWrite")) budiSwellingMat.SetFloat("_ZWrite", 0f);
+            if (budiSwellingMat.HasProperty("_AlphaClip")) budiSwellingMat.SetFloat("_AlphaClip", 0f);
+            budiSwellingMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            budiSwellingMat.SetOverrideTag("RenderType", "Transparent");
+            budiSwellingMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            Color swellColor = new Color(0.95f, 0.28f, 0.30f, 0.45f);
+            budiSwellingMat.color = swellColor;
+            if (budiSwellingMat.HasProperty("_BaseColor")) budiSwellingMat.SetColor("_BaseColor", swellColor);
+            if (budiSwellingMat.HasProperty("_Smoothness")) budiSwellingMat.SetFloat("_Smoothness", 0.15f);
+            if (budiSwellingMat.HasProperty("_Metallic")) budiSwellingMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(budiSwellingMat);
+        }
+
+        private static Mesh EnsureWarmCompressClothMesh()
+        {
+            if (!AssetDatabase.IsValidFolder(MESH_DIR))
+            {
+                AssetDatabase.CreateFolder(PREFAB_DIR, "Meshes");
+            }
+
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(WARM_COMPRESS_MESH_PATH);
+            bool isNew = mesh == null;
+            if (isNew)
+            {
+                mesh = new Mesh();
+                mesh.name = "Mesh_WarmCompressCloth";
+            }
+            else
+            {
+                mesh.Clear();
+            }
+
+            const int segX = 8;
+            const int segZ = 4;
+            const float width = 0.112f;
+            const float depth = 0.046f;
+            const float thickness = 0.010f;
+
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var uvs = new System.Collections.Generic.List<Vector2>();
+            var tris = new System.Collections.Generic.List<int>();
+
+            Vector3 EvalPoint(int ix, int iz, bool top)
+            {
+                float fx = (float)ix / segX;
+                float fz = (float)iz / segZ;
+                float u = fx * 2f - 1f;
+                float v = fz * 2f - 1f;
+                float x = u * (width * 0.5f);
+                float z = v * (depth * 0.5f);
+                float yArc = -0.010f * u * u;
+                float edgeTaper = 1f - 0.12f * v * v;
+                float y = yArc + (top ? thickness * 0.5f : -thickness * 0.5f) * edgeTaper;
+                return new Vector3(x, y, z);
+            }
+
+            void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 uvA, Vector2 uvB, Vector2 uvC, Vector2 uvD)
+            {
+                int i = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
+                uvs.Add(uvA); uvs.Add(uvB); uvs.Add(uvC); uvs.Add(uvD);
+                tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+                tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+            }
+
+            for (int iz = 0; iz < segZ; iz++)
+            {
+                for (int ix = 0; ix < segX; ix++)
+                {
+                    Vector2 uv00 = new Vector2((float)ix / segX, (float)iz / segZ);
+                    Vector2 uv10 = new Vector2((float)(ix + 1) / segX, (float)iz / segZ);
+                    Vector2 uv11 = new Vector2((float)(ix + 1) / segX, (float)(iz + 1) / segZ);
+                    Vector2 uv01 = new Vector2((float)ix / segX, (float)(iz + 1) / segZ);
+
+                    // Top (+Y)
+                    Vector3 t00 = EvalPoint(ix, iz, true);
+                    Vector3 t10 = EvalPoint(ix + 1, iz, true);
+                    Vector3 t11 = EvalPoint(ix + 1, iz + 1, true);
+                    Vector3 t01 = EvalPoint(ix, iz + 1, true);
+                    AddQuad(t00, t01, t11, t10, uv00, uv01, uv11, uv10);
+
+                    // Bottom (-Y)
+                    Vector3 b00 = EvalPoint(ix, iz, false);
+                    Vector3 b10 = EvalPoint(ix + 1, iz, false);
+                    Vector3 b11 = EvalPoint(ix + 1, iz + 1, false);
+                    Vector3 b01 = EvalPoint(ix, iz + 1, false);
+                    AddQuad(b00, b10, b11, b01, uv00, uv10, uv11, uv01);
+                }
+            }
+
+            // Front (-Z) & Back (+Z) edges
+            for (int ix = 0; ix < segX; ix++)
+            {
+                float u0 = (float)ix / segX, u1 = (float)(ix + 1) / segX;
+                AddQuad(
+                    EvalPoint(ix, 0, false), EvalPoint(ix, 0, true), EvalPoint(ix + 1, 0, true), EvalPoint(ix + 1, 0, false),
+                    new Vector2(u0, 0f), new Vector2(u0, 1f), new Vector2(u1, 1f), new Vector2(u1, 0f)
+                );
+                AddQuad(
+                    EvalPoint(ix + 1, segZ, false), EvalPoint(ix + 1, segZ, true), EvalPoint(ix, segZ, true), EvalPoint(ix, segZ, false),
+                    new Vector2(u1, 0f), new Vector2(u1, 1f), new Vector2(u0, 1f), new Vector2(u0, 0f)
+                );
+            }
+
+            // Left (-X) & Right (+X) edges
+            for (int iz = 0; iz < segZ; iz++)
+            {
+                float v0 = (float)iz / segZ, v1 = (float)(iz + 1) / segZ;
+                AddQuad(
+                    EvalPoint(0, iz + 1, false), EvalPoint(0, iz + 1, true), EvalPoint(0, iz, true), EvalPoint(0, iz, false),
+                    new Vector2(v1, 0f), new Vector2(v1, 1f), new Vector2(v0, 1f), new Vector2(v0, 0f)
+                );
+                AddQuad(
+                    EvalPoint(segX, iz, false), EvalPoint(segX, iz, true), EvalPoint(segX, iz + 1, true), EvalPoint(segX, iz + 1, false),
+                    new Vector2(v0, 0f), new Vector2(v0, 1f), new Vector2(v1, 1f), new Vector2(v1, 0f)
+                );
+            }
+
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            if (isNew)
+            {
+                AssetDatabase.CreateAsset(mesh, WARM_COMPRESS_MESH_PATH);
+            }
+            else
+            {
+                EditorUtility.SetDirty(mesh);
+            }
+            return mesh;
+        }
+
+        private static Mesh EnsureHotspotRingMesh()
+        {
+            if (!AssetDatabase.IsValidFolder(MESH_DIR))
+            {
+                AssetDatabase.CreateFolder(PREFAB_DIR, "Meshes");
+            }
+
+            Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(HOTSPOT_RING_PATH);
+            if (existing != null) return existing;
+
+            const int segments = 24;
+            const float innerR = 0.048f;
+            const float outerR = 0.062f;
+            const float halfH = 0.002f;
+
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var norms = new System.Collections.Generic.List<Vector3>();
+            var uvs = new System.Collections.Generic.List<Vector2>();
+            var tris = new System.Collections.Generic.List<int>();
+
+            void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n)
+            {
+                int i = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
+                norms.Add(n); norms.Add(n); norms.Add(n); norms.Add(n);
+                uvs.Add(new Vector2(0f, 0f)); uvs.Add(new Vector2(1f, 0f));
+                uvs.Add(new Vector2(1f, 1f)); uvs.Add(new Vector2(0f, 1f));
+                tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+                tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+            }
+
+            for (int s = 0; s < segments; s++)
+            {
+                float a0 = (float)s / segments * Mathf.PI * 2f;
+                float a1 = (float)(s + 1) / segments * Mathf.PI * 2f;
+                float c0 = Mathf.Cos(a0), s0 = Mathf.Sin(a0);
+                float c1 = Mathf.Cos(a1), s1 = Mathf.Sin(a1);
+
+                Vector3 ti0 = new Vector3(c0 * innerR, halfH, s0 * innerR);
+                Vector3 ti1 = new Vector3(c1 * innerR, halfH, s1 * innerR);
+                Vector3 to0 = new Vector3(c0 * outerR, halfH, s0 * outerR);
+                Vector3 to1 = new Vector3(c1 * outerR, halfH, s1 * outerR);
+
+                Vector3 bi0 = new Vector3(c0 * innerR, -halfH, s0 * innerR);
+                Vector3 bi1 = new Vector3(c1 * innerR, -halfH, s1 * innerR);
+                Vector3 bo0 = new Vector3(c0 * outerR, -halfH, s0 * outerR);
+                Vector3 bo1 = new Vector3(c1 * outerR, -halfH, s1 * outerR);
+
+                Vector3 nOut = new Vector3((c0 + c1) * 0.5f, 0f, (s0 + s1) * 0.5f).normalized;
+
+                AddQuad(ti0, ti1, to1, to0, Vector3.up);
+                AddQuad(bo0, bo1, bi1, bi0, Vector3.down);
+                AddQuad(to0, to1, bo1, bo0, nOut);
+                AddQuad(bi0, bi1, ti1, ti0, -nOut);
+            }
+
+            Mesh mesh = new Mesh();
+            mesh.name = "Mesh_HotspotRing";
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, HOTSPOT_RING_PATH);
+            return mesh;
         }
 
         private static GameObject CreateHolographicHotspot(string name, Vector3 localPos, Color glowColor)

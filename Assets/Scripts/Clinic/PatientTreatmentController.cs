@@ -237,9 +237,19 @@ namespace ARKlinikNusantara.Clinic
                 // Pasien tuntas ditangani dengan benar
                 isCompleted = true;
 
-                // Sembunyikan tanda sakit tersisa
+                // Sembunyikan tanda sakit tersisa & hotspot agar luka tertutup terlihat jelas
                 SetPropActive("Prop_WoundScratch", false);
+                SetPropActive("Wound_Doni", false);
                 SetPropActive("Prop_SwollenAnkle", false);
+                SetPropActive("Prop_Budi_SwollenAnkle", false);
+                if (currentPatientObject != null)
+                {
+                    var allHotspots = currentPatientObject.GetComponentsInChildren<PatientBodyHotspot>(true);
+                    foreach (var hs in allHotspots)
+                    {
+                        if (hs != null) hs.gameObject.SetActive(false);
+                    }
+                }
 
                 if (InventoryEncyclopediaManager.Instance != null)
                 {
@@ -455,12 +465,66 @@ namespace ARKlinikNusantara.Clinic
         {
             if (currentPatientObject == null || currentCase == null) return;
 
-            SetPropActive("Prop_WoundScratch", currentCase.Condition == ARKlinikNusantara.Core.PatientCondition.LukaGores);
+            bool hasDoniModel = FindProp("PatientDoni_FBX") != null;
+            bool hasSitiModel = FindProp("PatientSiti_FBX") != null;
+            bool hasBudiModel = FindProp("PatientBudi_FBX") != null;
+            bool useDoniModel = hasDoniModel && currentCase.Condition == ARKlinikNusantara.Core.PatientCondition.LukaGores;
+            bool useSitiModel = hasSitiModel && currentCase.Condition == ARKlinikNusantara.Core.PatientCondition.DemamRingan;
+            bool useBudiModel = hasBudiModel && currentCase.Condition == ARKlinikNusantara.Core.PatientCondition.KeseleoRingan;
+            bool useLegacyModel = !useDoniModel && !useSitiModel && !useBudiModel;
+
+            if (hasDoniModel || hasSitiModel || hasBudiModel)
+            {
+                SetPropActive("PatientDoni_FBX", useDoniModel);
+                SetPropActive("PatientSiti_FBX", useSitiModel);
+                SetPropActive("PatientBudi_FBX", useBudiModel);
+                SetPropActive("PatientCharacter", useLegacyModel);
+                SetPropActive("PatientBlanket", useLegacyModel);
+                SetPropActive("BlanketTrim", useLegacyModel);
+            }
+
+            if (hasDoniModel)
+            {
+                SetPropActive("Wound_Doni", useDoniModel);
+                var doniBandage = FindProp("Wound_Doni_Bandaged");
+                if (doniBandage != null)
+                {
+                    doniBandage.transform.localScale = Vector3.one;
+                    doniBandage.SetActive(false);
+                }
+                SetChildMaterialProperties("Wound_Doni", new Color(0.88f, 0.78f, 0.78f, 1f), null, 1.0f);
+                SetChildMaterialProperties("Wound_Doni_Bandaged", Color.white, 0f, null);
+            }
+
+            if (hasSitiModel)
+            {
+                var sitiCompress = FindProp("Prop_Siti_WarmCompress");
+                if (sitiCompress != null)
+                {
+                    sitiCompress.transform.localScale = Vector3.one;
+                    sitiCompress.SetActive(false);
+                }
+            }
+
+            if (hasBudiModel)
+            {
+                SetPropActive("Prop_Budi_SwollenAnkle", useBudiModel);
+                SetChildMaterialProperties("Prop_Budi_SwollenAnkle", new Color(0.95f, 0.28f, 0.30f, 0.45f));
+                SetPropActive("Prop_Budi_RestPillow", false);
+                var budiIcePack = FindProp("Prop_Budi_IcePack");
+                if (budiIcePack != null)
+                {
+                    budiIcePack.transform.localScale = Vector3.one;
+                    budiIcePack.SetActive(false);
+                }
+            }
+
+            SetPropActive("Prop_WoundScratch", !useDoniModel && currentCase.Condition == ARKlinikNusantara.Core.PatientCondition.LukaGores);
             SetPropActive("Prop_BandageArm", false);
             SetPropActive("Prop_PlasterArm", false);
             SetPropActive("Prop_FeverCoolingPatch", false);
             SetPropActive("Prop_GingerDrink", false);
-            SetPropActive("Prop_SwollenAnkle", currentCase.Condition == ARKlinikNusantara.Core.PatientCondition.KeseleoRingan);
+            SetPropActive("Prop_SwollenAnkle", !useBudiModel && currentCase.Condition == ARKlinikNusantara.Core.PatientCondition.KeseleoRingan);
             SetPropActive("Prop_IcePackAnkle", false);
             SetPropActive("Prop_BandageAnkle", false);
 
@@ -498,6 +562,41 @@ namespace ARKlinikNusantara.Clinic
             }
         }
 
+        private void SetChildMaterialProperties(string childName, Color baseColor, float? whiteBlend = null, float? alphaScale = null)
+        {
+            var obj = FindProp(childName);
+            if (obj == null) return;
+            var r = obj.GetComponent<Renderer>();
+            if (r == null) return;
+
+            Material mat;
+            if (Application.isPlaying)
+            {
+                mat = r.material;
+            }
+            else
+            {
+                var shared = r.sharedMaterial;
+                if (shared == null) return;
+                if (shared.hideFlags == HideFlags.HideAndDontSave)
+                {
+                    mat = shared;
+                }
+                else
+                {
+                    mat = new Material(shared);
+                    mat.hideFlags = HideFlags.HideAndDontSave;
+                    r.sharedMaterial = mat;
+                }
+            }
+
+            if (mat == null) return;
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", baseColor);
+            else mat.color = baseColor;
+            if (whiteBlend.HasValue && mat.HasProperty("_WhiteBlend")) mat.SetFloat("_WhiteBlend", whiteBlend.Value);
+            if (alphaScale.HasValue && mat.HasProperty("_AlphaScale")) mat.SetFloat("_AlphaScale", alphaScale.Value);
+        }
+
         private void UpdateVisualPropsForTreatmentStep(ItemData item, string actionId = "")
         {
             if (currentPatientObject == null || currentCase == null) return;
@@ -505,6 +604,7 @@ namespace ARKlinikNusantara.Clinic
             switch (currentCase.Condition)
             {
                 case ARKlinikNusantara.Core.PatientCondition.LukaGores:
+                    bool hasDoniModel = FindProp("PatientDoni_FBX") != null;
                     if (item != null && item.Id == "air_mengalir")
                     {
                         var woundObj = FindProp("Prop_WoundScratch");
@@ -513,45 +613,97 @@ namespace ARKlinikNusantara.Clinic
                             var r = woundObj.GetComponent<Renderer>();
                             if (r != null) r.material.color = new Color(0.95f, 0.62f, 0.62f);
                         }
+                        SetChildMaterialProperties("Wound_Doni", new Color(1.18f, 0.92f, 0.92f, 0.85f), null, 0.85f);
                     }
                     else if (item != null && item.Id == "perban_bersih")
                     {
                         SetPropActive("Prop_WoundScratch", false);
-                        SetPropActiveWithPop("Prop_BandageArm");
+                        SetPropActive("Wound_Doni", false);
+                        if (hasDoniModel)
+                        {
+                            SetChildMaterialProperties("Wound_Doni_Bandaged", new Color(0.98f, 0.99f, 1.0f, 1f), 0.85f, null);
+                            var doniBandage = FindProp("Wound_Doni_Bandaged");
+                            if (doniBandage != null) doniBandage.transform.localScale = Vector3.one;
+                            SetPropActiveWithPop("Wound_Doni_Bandaged");
+                        }
+                        else
+                        {
+                            SetPropActiveWithPop("Prop_BandageArm");
+                        }
                     }
                     else if (item != null && item.Id == "plester_cepat")
                     {
                         SetPropActive("Prop_WoundScratch", false);
-                        SetPropActiveWithPop("Prop_PlasterArm");
+                        SetPropActive("Wound_Doni", false);
+                        if (hasDoniModel)
+                        {
+                            SetChildMaterialProperties("Wound_Doni_Bandaged", Color.white, 0f, null);
+                            var doniBandage = FindProp("Wound_Doni_Bandaged");
+                            if (doniBandage != null) doniBandage.transform.localScale = Vector3.one;
+                            SetPropActiveWithPop("Wound_Doni_Bandaged");
+                        }
+                        else
+                        {
+                            SetPropActiveWithPop("Prop_PlasterArm");
+                        }
                     }
                     break;
 
                 case ARKlinikNusantara.Core.PatientCondition.DemamRingan:
+                    bool hasSitiModel = FindProp("PatientSiti_FBX") != null;
                     if (item != null && item.Id == "kompres_hangat")
                     {
-                        TintChildRenderer("Prop_FeverCoolingPatch", new Color(0.98f, 0.82f, 0.62f, 0.95f));
-                        SetPropActiveWithPop("Prop_FeverCoolingPatch");
+                        if (hasSitiModel)
+                        {
+                            var sitiCompress = FindProp("Prop_Siti_WarmCompress");
+                            if (sitiCompress != null) sitiCompress.transform.localScale = Vector3.one;
+                            SetPropActiveWithPop("Prop_Siti_WarmCompress");
+                        }
+                        else
+                        {
+                            TintChildRenderer("Prop_FeverCoolingPatch", new Color(0.98f, 0.82f, 0.62f, 0.95f));
+                            SetPropActiveWithPop("Prop_FeverCoolingPatch");
+                        }
                     }
                     else if (actionId == "aksi_beri_minum_air" || (item != null && item.Id == "air_mengalir"))
                     {
-                        TintChildRenderer("Prop_GingerDrink", new Color(0.55f, 0.88f, 1.0f, 0.92f));
+                        SetChildMaterialProperties("Prop_GingerDrink", new Color(0.55f, 0.88f, 1.0f, 0.92f));
                         SetPropActiveWithPop("Prop_GingerDrink");
                     }
                     break;
 
                 case ARKlinikNusantara.Core.PatientCondition.KeseleoRingan:
+                    bool hasBudiModel = FindProp("PatientBudi_FBX") != null;
                     if (actionId == "aksi_istirahatkan")
                     {
-                        var swollenObj = FindProp("Prop_SwollenAnkle");
-                        if (swollenObj != null)
+                        if (hasBudiModel)
                         {
-                            swollenObj.transform.localScale = new Vector3(1.15f, 1.15f, 1.15f);
+                            SetChildMaterialProperties("Prop_Budi_SwollenAnkle", new Color(0.95f, 0.42f, 0.44f, 0.30f));
+                            SetPropActiveWithPop("Prop_Budi_RestPillow");
+                        }
+                        else
+                        {
+                            var swollenObj = FindProp("Prop_SwollenAnkle");
+                            if (swollenObj != null)
+                            {
+                                swollenObj.transform.localScale = new Vector3(1.15f, 1.15f, 1.15f);
+                            }
                         }
                     }
                     else if (item != null && item.Id == "kompres_dingin")
                     {
                         SetPropActive("Prop_SwollenAnkle", false);
-                        SetPropActiveWithPop("Prop_IcePackAnkle");
+                        SetPropActive("Prop_Budi_SwollenAnkle", false);
+                        if (hasBudiModel)
+                        {
+                            var budiIcePack = FindProp("Prop_Budi_IcePack");
+                            if (budiIcePack != null) budiIcePack.transform.localScale = Vector3.one;
+                            SetPropActiveWithPop("Prop_Budi_IcePack");
+                        }
+                        else
+                        {
+                            SetPropActiveWithPop("Prop_IcePackAnkle");
+                        }
                     }
                     break;
             }
@@ -574,7 +726,7 @@ namespace ARKlinikNusantara.Clinic
                 prop.SetActive(true);
                 Vector3 targetScale = prop.transform.localScale;
                 if (targetScale.sqrMagnitude < 0.00001f) targetScale = Vector3.one * 0.1f;
-                if (gameObject.activeInHierarchy)
+                if (Application.isPlaying && gameObject.activeInHierarchy)
                 {
                     StartCoroutine(AnimatePropPopIn(prop.transform, targetScale));
                 }
